@@ -19,6 +19,7 @@ publish:
   provider: github
   owner: suiarko
   repo: DTEK_vidget
+  releaseType: release
 
 mac:
   category: public.app-category.utilities
