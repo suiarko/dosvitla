@@ -1,0 +1,16 @@
+name = "dosvitla-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Optional KV namespace for persistent edge caching across PoPs.
+# Run `wrangler kv namespace create SCHEDULES_KV`, then uncomment and paste the ID below:
+# [[kv_namespaces]]
+# binding = "SCHEDULES_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+[vars]
+ALLOW_ORIGIN = "*"

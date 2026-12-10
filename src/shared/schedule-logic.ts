@@ -116,9 +116,11 @@ export function buildHourlySlotsFromIntervals(
 export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date()): DerivedStatus {
   if (snapshot.emergency || snapshot.scheduleType === 'emergency') {
     const emergency = snapshot.emergency ?? {
-      reason: 'Аварійні або екстрені відключення (графіки не діють)',
+      reason: 'Тривають ремонтні роботи',
     };
-    const restoreSuffix = emergency.restoreAt ? ` (до ${emergency.restoreAt})` : '';
+    const restoreSuffix = emergency.restoreAt
+      ? ` Орієнтовний час відновлення: ${emergency.restoreAt}.`
+      : ' Орієнтовний час відновлення уточнюється.';
     return {
       state: 'emergency',
       scheduleType: 'emergency',
@@ -127,7 +129,7 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
       eventMinuteKey: null,
       emergency,
       trayTitle: 'Аварія',
-      trayTooltip: `ДоСвітла (Аварійні): ${emergency.reason}${restoreSuffix}`,
+      trayTooltip: `ДоСвітла (Аварійне відключення): ${emergency.reason}.${restoreSuffix}`,
     };
   }
 
@@ -150,7 +152,7 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
       eventMinuteKey: activeOutage.endMinute,
       emergency: null,
       trayTitle: `до ${restoreClock}`,
-      trayTooltip: `ДоСвітла (Стандартний графік): Світла немає. Ввімкнення о ${restoreClock} (через ${formatDurationHHMM(remaining)})`,
+      trayTooltip: `ДоСвітла (Планове відключення): Світла немає. Орієнтовний час відновлення: ${restoreClock} (через ${formatDurationHHMM(remaining)})`,
     };
   }
 
@@ -166,7 +168,7 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
       eventMinuteKey: nextOutage.startMinute,
       emergency: null,
       trayTitle: `-${formatDurationHHMM(remaining)}`,
-      trayTooltip: `ДоСвітла (Стандартний графік): Світло є. Вимкнення через ${formatDurationHHMM(remaining)} (о ${startClock})`,
+      trayTooltip: `ДоСвітла (Планові відключення): Світло є. Планове відключення через ${formatDurationHHMM(remaining)} (о ${startClock})`,
     };
   }
 
@@ -178,7 +180,7 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
     eventMinuteKey: null,
     emergency: null,
     trayTitle: 'Є світло',
-    trayTooltip: 'ДоСвітла (Стандартний графік): Світло є. До кінця доби без відключень.',
+    trayTooltip: 'ДоСвітла (Планові відключення): Світло є. До кінця доби без відключень.',
   };
 }
 
@@ -200,13 +202,15 @@ export function evaluateNotifications(
     const key = `${snapshot.source}:emergency:${snapshot.dateKey}:${reasonKey}:${restoreKey}`;
 
     if (!sentKeys.has(key)) {
+      const hasRepairNote = /ремонт/i.test(status.emergency.reason);
+      const repairPrefix = hasRepairNote ? '' : 'Тривають ремонтні роботи. ';
       const restoreLine = status.emergency.restoreAt
-        ? ` Орієнтовне відновлення: ${status.emergency.restoreAt}.`
-        : '';
+        ? ` Орієнтовний час відновлення: ${status.emergency.restoreAt}.`
+        : ' Орієнтовний час відновлення уточнюється.';
       pending.push({
         key,
-        title: 'ДТЕК: Аварійне відключення',
-        body: `${status.emergency.reason}.${restoreLine}`,
+        title: 'ДоСвітла: Аварійне відключення',
+        body: `${repairPrefix}${status.emergency.reason}.${restoreLine}`,
       });
     }
     return pending;
@@ -226,7 +230,7 @@ export function evaluateNotifications(
         pending.push({
           key,
           title: 'Вимкнення світла через 10 хв',
-          body: `Планове відключення ДТЕК о ${status.targetTimeLabel} (залишилось ~${mins} хв).`,
+          body: `Планове відключення о ${status.targetTimeLabel} (залишилось ~${mins} хв).`,
         });
       }
     } else if (mins <= 30 && mins > 10) {
@@ -235,7 +239,7 @@ export function evaluateNotifications(
         pending.push({
           key,
           title: 'Вимкнення світла через 30 хв',
-          body: `Планове відключення ДТЕК о ${status.targetTimeLabel} (залишилось ~${mins} хв).`,
+          body: `Планове відключення о ${status.targetTimeLabel} (залишилось ~${mins} хв).`,
         });
       }
     }

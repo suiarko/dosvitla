@@ -69,13 +69,13 @@ function createMonochromeTrayPng(tone: TrayTone, size = 32): Buffer {
   const raw = Buffer.alloc((size * 4 + 1) * size);
   const scale = size / 64;
 
-  // Rays in 64x64 SVG coordinate space from DoSvitla_logo.svg
+  // Maximized rays in 64x64 coordinate space for crisp 16px tray visibility
   const rays: Array<[number, number, number, number]> = [
-    [32, 23, 32, 14],
-    [20, 28, 14.5, 22.5],
-    [44, 28, 49.5, 22.5],
-    [15.6, 35.6, 8.5, 33.5],
-    [48.4, 35.6, 55.5, 33.5],
+    [32, 22, 32, 10],
+    [18.5, 28, 10.5, 20],
+    [45.5, 28, 53.5, 20],
+    [13.5, 38, 5.5, 36],
+    [50.5, 38, 58.5, 36],
   ];
 
   for (let y = 0; y < size; y++) {
@@ -91,31 +91,31 @@ function createMonochromeTrayPng(tone: TrayTone, size = 32): Buffer {
         const dx = sx - 32;
         const dy = sy - 32;
         const dist = Math.hypot(dx, dy);
-        alpha = Math.max(alpha, strokeAlpha(Math.abs(dist - 22), 2.4));
-        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 32, 18, 32, 36), 2.4));
-        alpha = Math.max(alpha, strokeAlpha(Math.hypot(sx - 32, sy - 44), 2.6));
+        alpha = Math.max(alpha, strokeAlpha(Math.abs(dist - 23), 2.8));
+        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 32, 16, 32, 36), 2.8));
+        alpha = Math.max(alpha, strokeAlpha(Math.hypot(sx - 32, sy - 45), 3.0));
       } else {
-        // Main horizon line (10,40 -> 54,40)
-        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 8, 42, 56, 42), 2.2));
-        // Secondary subtle horizon line (20,48 -> 44,48)
+        // Main horizon line (5,44 -> 59,44)
+        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 5, 44, 59, 44), 2.6));
+        // Secondary subtle horizon line (16,53 -> 48,53)
         alpha = Math.max(
           alpha,
-          0.55 * strokeAlpha(distToSegment(sx, sy, 18, 50, 46, 50), 1.9),
+          0.6 * strokeAlpha(distToSegment(sx, sy, 16, 53, 48, 53), 2.1),
         );
 
-        // Rising sun semicircle arc centered at (32, 42), radius 11.5
-        if (sy <= 42) {
-          const arcDist = Math.abs(Math.hypot(sx - 32, sy - 42) - 11.5);
+        // Maximized rising sun semicircle arc centered at (32, 44), radius 14.5
+        if (sy <= 44) {
+          const arcDist = Math.abs(Math.hypot(sx - 32, sy - 44) - 14.5);
           const arcStrength = tone === 'power_off' ? 0.55 : 1;
-          alpha = Math.max(alpha, arcStrength * strokeAlpha(arcDist, 2.2));
+          alpha = Math.max(alpha, arcStrength * strokeAlpha(arcDist, 2.6));
         }
 
-        // 5 dawn rays when power is ON
+        // 5 bold dawn rays when power is ON
         if (tone === 'power_on') {
           for (const [x1, y1, x2, y2] of rays) {
             alpha = Math.max(
               alpha,
-              strokeAlpha(distToSegment(sx, sy, x1, y1 + 2, x2, y2 + 2), 2.1),
+              strokeAlpha(distToSegment(sx, sy, x1, y1, x2, y2), 2.4),
             );
           }
         }

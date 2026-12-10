@@ -1,5 +1,13 @@
 import type { ScheduleProvider } from '../../shared/provider';
 import {
+  lookupIvanoFrankivskAddress,
+  lookupLvivAddress,
+} from '../../shared/address-lookup';
+import {
+  extractQueueSnapshot,
+  type NormalizedRegionPayload,
+} from '../../shared/cdn-schema';
+import {
   buildHourlySlotsFromIntervals,
   formatLocalDateKey,
   normalizeIntervals,
@@ -20,6 +28,8 @@ import {
 } from './regional-parsers';
 
 const FETCH_TIMEOUT_MS = 12_000;
+const CDN_TIMEOUT_MS = 4_000;
+const DEFAULT_CDN_BASE_URL = process.env.DOSVITLA_API_URL ?? 'https://api.dosvitla.app';
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -653,6 +663,30 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
   };
 }
 
+async function tryFetchFromCdn(
+  region: DtekRegion,
+  queue: string,
+): Promise<ScheduleSnapshot | null> {
+  const base = DEFAULT_CDN_BASE_URL.trim().replace(/\/+$/, '');
+  if (!base) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CDN_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${base}/v1/schedule/${encodeURIComponent(region)}.json`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    });
+    if (!res.ok) return null;
+    const payload = (await res.json()) as NormalizedRegionPayload;
+    return extractQueueSnapshot(payload, queue);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export class DtekScheduleProvider implements ScheduleProvider {
   readonly id = 'dtek' as const;
   readonly name = 'ДоСвітла';
@@ -664,19 +698,39 @@ export class DtekScheduleProvider implements ScheduleProvider {
   ): Promise<ScheduleSnapshot> {
     const explicitQueue = address.queue?.trim() || resolvedQueue?.trim() || null;
 
-    // 1. Official regional APIs (queue-based): Lviv & Ivano-Frankivsk
-    if (address.region === 'lviv') {
-      if (!explicitQueue) {
-        throw new Error('Оберіть чергу (1.1–6.2) у налаштуваннях');
+    // 0. Fast Cloudflare Worker CDN cache when queue is already known (graceful fallback to direct APIs)
+    if (explicitQueue) {
+      const fromCdn = await tryFetchFromCdn(address.region, explicitQueue);
+      if (fromCdn) {
+        return fromCdn;
       }
-      return fetchLvivSchedule(explicitQueue, now);
+    }
+
+    // 1. Official regional APIs with automatic address -> queue resolution: Lviv & Ivano-Frankivsk
+    if (address.region === 'lviv') {
+      let targetQueue = explicitQueue;
+      if (!targetQueue) {
+        const resolved = await lookupLvivAddress(address.city, address.street, address.house);
+        targetQueue = resolved.groupKey;
+        const fromCdn = await tryFetchFromCdn('lviv', targetQueue);
+        if (fromCdn) return fromCdn;
+      }
+      return fetchLvivSchedule(targetQueue, now);
     }
 
     if (address.region === 'ivano-frankivsk') {
-      if (!explicitQueue) {
-        throw new Error('Оберіть чергу (1.1–6.2) у налаштуваннях');
+      let targetQueue = explicitQueue;
+      if (!targetQueue) {
+        const resolved = await lookupIvanoFrankivskAddress(
+          address.city,
+          address.street,
+          address.house,
+        );
+        targetQueue = resolved.groupKey;
+        const fromCdn = await tryFetchFromCdn('ivano-frankivsk', targetQueue);
+        if (fromCdn) return fromCdn;
       }
-      return fetchIvanoFrankivskSchedule(explicitQueue, now);
+      return fetchIvanoFrankivskSchedule(targetQueue, now);
     }
 
     // 2. Official YASNO v2 regions: Kyiv, Dnipro (DTEK), Dnipro (CEK)

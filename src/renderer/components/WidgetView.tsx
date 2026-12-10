@@ -16,6 +16,8 @@ import { TimelineBar } from './TimelineBar';
 
 interface WidgetViewProps {
   state: AppState;
+  queueNotice?: string | null;
+  onDismissQueueNotice?: () => void;
   onOpenSettings: () => void;
   onRefresh: () => void;
   onOpenQueueLookup: () => void;
@@ -26,6 +28,8 @@ interface WidgetViewProps {
 
 export function WidgetView({
   state,
+  queueNotice,
+  onDismissQueueNotice,
   onOpenSettings,
   onRefresh,
   onOpenQueueLookup,
@@ -39,6 +43,12 @@ export function WidgetView({
     const id = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!queueNotice || !onDismissQueueNotice) return;
+    const id = setTimeout(() => onDismissQueueNotice(), 7_000);
+    return () => clearTimeout(id);
+  }, [queueNotice, onDismissQueueNotice]);
 
   const status = state.snapshot ? deriveStatus(state.snapshot, now) : null;
   const addressLabel = state.address
@@ -90,13 +100,13 @@ export function WidgetView({
         </div>
 
         <div className="no-drag flex items-center gap-1 shrink-0">
-          {/* Immediate Standard vs Emergency Regime Indicator */}
+          {/* Immediate Planned vs Emergency Outage Regime Indicator */}
           {status && (
             <span
               title={
                 isEmergencyRegime
-                  ? 'Діють аварійні або екстрені відключення — графіки тимчасово не діють'
-                  : 'Діють стандартні стабілізаційні графіки відключень'
+                  ? 'Аварійне відключення — тривають ремонтні роботи, планові графіки тимчасово не діють'
+                  : 'Діють планові графіки відключень'
               }
               className="px-1.5 h-[18px] inline-flex items-center rounded-full text-[9px] font-semibold tracking-tight border"
               style={
@@ -113,7 +123,7 @@ export function WidgetView({
                     }
               }
             >
-              {isEmergencyRegime ? 'Аварійні' : 'Стандартні'}
+              {isEmergencyRegime ? 'Аварійне' : 'Планові'}
             </span>
           )}
 
@@ -167,6 +177,31 @@ export function WidgetView({
 
       {/* Main Content */}
       <main className="flex-1 px-4 pt-1.5 pb-2.5 flex flex-col justify-between min-h-0">
+        {queueNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-1 px-2 py-0.5 rounded-[6px] border flex items-center justify-between gap-2 text-[9.5px] font-semibold"
+            style={{
+              backgroundColor: 'var(--ds-status-emergency-bg)',
+              borderColor: 'var(--ds-status-emergency-border)',
+              color: 'var(--ds-status-emergency)',
+            }}
+          >
+            <span className="truncate">✓ {queueNotice}</span>
+            {onDismissQueueNotice && (
+              <button
+                type="button"
+                onClick={onDismissQueueNotice}
+                aria-label="Сховати повідомлення"
+                className="opacity-70 hover:opacity-100 cursor-pointer leading-none"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Core Screen States + Automatic Queue Discovery Prompt */}
         <section className="flex-1 flex flex-col justify-center min-h-0">
           {state.needsQueueDiscovery && !status ? (
@@ -204,7 +239,7 @@ export function WidgetView({
                 </div>
                 {status.minutesRemaining !== null ? (
                   <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Стандартне вимкнення о{' '}
+                    Планове відключення о{' '}
                     <span
                       className="font-semibold tabular-nums"
                       style={{ color: 'var(--text-primary)' }}
@@ -242,10 +277,10 @@ export function WidgetView({
                     style={{ backgroundColor: 'var(--ds-status-off-dot)' }}
                     aria-hidden="true"
                   />
-                  <span>Світла немає · Стандартне</span>
+                  <span>Світла немає · Планове відключення</span>
                 </div>
                 <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Орієнтовно о{' '}
+                  Орієнтовне відновлення о{' '}
                   <span
                     className="font-semibold tabular-nums"
                     style={{ color: 'var(--text-primary)' }}
@@ -289,15 +324,20 @@ export function WidgetView({
                   />
                   Аварійне відключення
                 </span>
-                {status.emergency?.restoreAt && (
-                  <span className="tabular-nums text-[10px]">
-                    орієнтовно до {status.emergency.restoreAt}
-                  </span>
-                )}
               </div>
-              <p className="mt-0.5 text-[10.5px] leading-tight line-clamp-2">
-                {status.emergency?.reason ?? 'Графіки тимчасово не діють'}
+              <p className="mt-0.5 text-[10px] leading-snug line-clamp-2">
+                {status.emergency?.reason && /ремонт/i.test(status.emergency.reason)
+                  ? status.emergency.reason
+                  : `Тривають ремонтні роботи.${status.emergency?.reason ? ` ${status.emergency.reason}` : ''}`}
               </p>
+              <div
+                className="mt-0.5 text-[10px] font-semibold tabular-nums"
+                style={{ color: 'var(--ds-status-emergency)' }}
+              >
+                {status.emergency?.restoreAt
+                  ? `Орієнтовний час відновлення: ${status.emergency.restoreAt}`
+                  : 'Орієнтовний час відновлення уточнюється'}
+              </div>
             </div>
           )}
         </section>
@@ -357,7 +397,20 @@ export function WidgetView({
                 ⬆ v{state.update.availableVersion}
               </button>
             )}
-            <span className="truncate">{state.snapshot?.queueName ?? 'ДоСвітла'}</span>
+            <span
+              className="px-1.5 py-[1px] rounded-[4px] font-semibold tabular-nums truncate"
+              style={
+                state.snapshot?.queueName
+                  ? {
+                      backgroundColor: 'var(--surface-subtle)',
+                      color: 'var(--text-primary)',
+                    }
+                  : undefined
+              }
+              title={state.snapshot?.queueName ? `Автоматично визначена ${state.snapshot.queueName}` : undefined}
+            >
+              {state.snapshot?.queueName ?? 'ДоСвітла'}
+            </span>
           </div>
         </footer>
       </main>

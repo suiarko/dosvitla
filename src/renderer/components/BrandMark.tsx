@@ -17,40 +17,40 @@ export function BrandTrayMark({ className = 'w-3.5 h-3.5' }: IconProps) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <line x1="3" y1="16.5" x2="21" y2="16.5" strokeWidth="1.9" />
-      <line x1="7.5" y1="19.5" x2="16.5" y2="19.5" strokeWidth="1.4" strokeOpacity="0.55" />
-      <path d="M 7.5 16.5 A 4.5 4.5 0 0 1 16.5 16.5" strokeWidth="1.9" />
-      <line x1="12" y1="8.5" x2="12" y2="5.5" strokeWidth="1.9" />
-      <line x1="6.8" y1="10.8" x2="4.9" y2="8.9" strokeWidth="1.9" />
-      <line x1="17.2" y1="10.8" x2="19.1" y2="8.9" strokeWidth="1.9" />
+      <line x1="2" y1="17" x2="22" y2="17" strokeWidth="2.1" />
+      <line x1="6.5" y1="20.5" x2="17.5" y2="20.5" strokeWidth="1.6" strokeOpacity="0.6" />
+      <path d="M 6.5 17 A 5.5 5.5 0 0 1 17.5 17" strokeWidth="2.1" />
+      <line x1="12" y1="7.8" x2="12" y2="4" strokeWidth="2.1" />
+      <line x1="5.8" y1="10.4" x2="3.2" y2="7.8" strokeWidth="2.1" />
+      <line x1="18.2" y1="10.4" x2="20.8" y2="7.8" strokeWidth="2.1" />
     </svg>
   );
 }
 
 /**
- * ДоСвітла primary squircle app icon (#18181B + dawnGlow + #F5C542).
- * Matches brandbook/assets/logo-icon-dark.svg.
+ * ДоСвітла primary squircle app icon (#18181B + dawnGlow + maximized #F5C542 sun).
+ * Matches build/logo.svg and brandbook/assets/logo-icon-dark.svg.
  */
 export function BrandAppIcon({ className = 'w-4 h-4' }: IconProps) {
   return (
-    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+    <svg viewBox="0 0 512 512" className={className} fill="none" aria-hidden="true">
       <defs>
-        <radialGradient id="dsHeaderGlow" cx="50%" cy="62%" r="44%">
-          <stop offset="0%" stopColor="#F5C542" stopOpacity="0.2" />
+        <radialGradient id="dsHeaderGlow" cx="50%" cy="62%" r="54%">
+          <stop offset="0%" stopColor="#F5C542" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#18181B" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="#18181B" stroke="#27272A" strokeWidth="2" />
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#dsHeaderGlow)" />
-      <g transform="translate(8, 8.5) scale(0.75)" stroke="#F5C542" strokeLinecap="round" strokeLinejoin="round">
-        <line x1="10" y1="40" x2="54" y2="40" strokeWidth="3.4" />
-        <line x1="20" y1="46" x2="44" y2="46" strokeWidth="2.6" strokeOpacity="0.55" />
-        <path d="M 21 40 A 11 11 0 0 1 43 40" strokeWidth="3.4" />
-        <line x1="32" y1="23" x2="32" y2="17" strokeWidth="3.2" />
-        <line x1="20" y1="28" x2="15.7" y2="23.7" strokeWidth="3.2" />
-        <line x1="44" y1="28" x2="48.3" y2="23.7" strokeWidth="3.2" />
-        <line x1="15.6" y1="35.6" x2="9.8" y2="34" strokeWidth="3.2" />
-        <line x1="48.4" y1="35.6" x2="54.2" y2="34" strokeWidth="3.2" />
+      <rect x="8" y="8" width="496" height="496" rx="112" fill="#18181B" stroke="#27272A" strokeWidth="8" />
+      <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#dsHeaderGlow)" />
+      <g stroke="#F5C542" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="60" y1="336" x2="452" y2="336" strokeWidth="36" />
+        <line x1="136" y1="398" x2="376" y2="398" strokeWidth="28" strokeOpacity="0.62" />
+        <path d="M 148 336 A 108 108 0 0 1 364 336" strokeWidth="36" />
+        <line x1="256" y1="182" x2="256" y2="114" strokeWidth="34" />
+        <line x1="147" y1="227" x2="102" y2="182" strokeWidth="34" />
+        <line x1="365" y1="227" x2="410" y2="182" strokeWidth="34" />
+        <line x1="113" y1="298" x2="61" y2="284" strokeWidth="34" />
+        <line x1="399" y1="298" x2="451" y2="284" strokeWidth="34" />
       </g>
     </svg>
   );

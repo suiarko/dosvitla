@@ -28,11 +28,15 @@ export interface LvivMenuItem {
   rawHtml?: string;
 }
 
-export interface LvivMenusResponse {
-  'hydra:member'?: Array<{
-    menuItems?: LvivMenuItem[];
-  }>;
-}
+export type LvivMenusResponse =
+  | {
+      'hydra:member'?: Array<{
+        menuItems?: LvivMenuItem[];
+      }>;
+    }
+  | Array<{
+      menuItems?: LvivMenuItem[];
+    }>;
 
 /**
  * Parses official Lvivoblenergo JSON API:
@@ -44,7 +48,9 @@ export function parseLvivMenuSchedule(
   now: Date = new Date(),
 ): ScheduleSnapshot {
   const normalizedQueue = queue.trim().replace(/^GPV/i, '');
-  const menuItems = payload['hydra:member']?.[0]?.menuItems ?? [];
+  const menuItems = Array.isArray(payload)
+    ? (payload[0]?.menuItems ?? [])
+    : (payload['hydra:member']?.[0]?.menuItems ?? []);
   const todayDDMMYYYY = formatDDMMYYYY(now);
 
   const todayItem =

@@ -29,6 +29,7 @@ function applyColorSchemeMeta(mode: ThemeMode): void {
 export function App() {
   const [appState, setAppState] = useState<AppState | null>(null);
   const [editingAddress, setEditingAddress] = useState(false);
+  const [queueNotice, setQueueNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +71,11 @@ export function App() {
   const handleSaveAddress = async (address: AddressConfig) => {
     const next = await window.dtekApi.saveAddress(address);
     setAppState(next);
+    if (next.snapshot?.queueName) {
+      setQueueNotice(`Визначено автоматично: ${next.snapshot.queueName}`);
+    } else {
+      setQueueNotice(null);
+    }
     setEditingAddress(false);
   };
 
@@ -114,6 +120,7 @@ export function App() {
     return (
       <SetupScreen
         initialAddress={appState.address}
+        currentQueueName={appState.snapshot?.queueName}
         updateState={appState.update}
         themeMode={appState.themeMode}
         snapEnabled={appState.snapEnabled}
@@ -123,7 +130,6 @@ export function App() {
         isSaving={appState.isRefreshing}
         onSave={handleSaveAddress}
         onCancel={() => setEditingAddress(false)}
-        onOpenQueueLookup={handleOpenQueueLookup}
         onMinimize={handleMinimize}
         onSetThemeMode={handleSetThemeMode}
         onToggleSnap={handleToggleSnap}
@@ -137,6 +143,8 @@ export function App() {
   return (
     <WidgetView
       state={appState}
+      queueNotice={queueNotice}
+      onDismissQueueNotice={() => setQueueNotice(null)}
       onOpenSettings={() => setEditingAddress(true)}
       onRefresh={handleRefresh}
       onOpenQueueLookup={handleOpenQueueLookup}

@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-electron/
+dist-extension/
 release/
+worker/.wrangler/
 .DS_Store
 *.log

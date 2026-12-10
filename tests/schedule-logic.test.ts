@@ -14,6 +14,8 @@ import {
   parseIvanoFrankivskSchedule,
   parseLvivMenuSchedule,
 } from '../src/main/providers/regional-parsers';
+import { extractQueueSnapshot } from '../src/shared/cdn-schema';
+import { formatKyivDateKey } from '../worker/src/collectors';
 import { computeSnappedPosition, getWidgetGeometry } from '../src/shared/window-snap';
 
 function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapshot {
@@ -257,6 +259,33 @@ describe('Regional official API parsers (Lviv & Ivano-Frankivsk)', () => {
     ]);
     expect(snap.hourlySlots[23]).toBe('off');
     expect(snap.hourlySlots[9]).toBe('on');
+  });
+
+  it('extracts normalized queue snapshots from Cloudflare Worker CDN payload', () => {
+    const snap = extractQueueSnapshot(
+      {
+        version: 1,
+        region: 'lviv',
+        dateKey: '2026-12-10',
+        updatedAt: '2026-12-10T14:00:00.000Z',
+        source: 'loe',
+        queues: {
+          '3.1': {
+            scheduleType: 'standard',
+            hourlySlots: buildHourlySlotsFromIntervals([{ startMinute: 17 * 60, endMinute: 20 * 60 }]),
+            outageIntervals: [{ startMinute: 17 * 60, endMinute: 20 * 60 }],
+            emergency: null,
+          },
+        },
+      },
+      'GPV3.1',
+    );
+
+    expect(snap).not.toBeNull();
+    expect(snap?.queueName).toBe('Черга 3.1');
+    expect(snap?.source).toBe('regional');
+    expect(snap?.outageIntervals).toEqual([{ startMinute: 17 * 60, endMinute: 20 * 60 }]);
+    expect(formatKyivDateKey(new Date('2026-12-10T22:30:00.000Z'))).toBe('2026-12-11');
   });
 });
 
