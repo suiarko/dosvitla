@@ -4,6 +4,7 @@ interface TimelineBarProps {
   slots: HourSlotStatus[];
   currentHour: number;
   isEmergency: boolean;
+  isOffline?: boolean;
 }
 
 const STATUS_LABEL: Record<HourSlotStatus, string> = {
@@ -12,19 +13,24 @@ const STATUS_LABEL: Record<HourSlotStatus, string> = {
   maybe: 'Можливе / Аварія',
 };
 
-const SLOT_COLOR: Record<HourSlotStatus, string> = {
-  on: 'bg-emerald-500',
-  off: 'bg-rose-500',
-  maybe: 'bg-amber-500',
+const SLOT_COLOR_VAR: Record<HourSlotStatus, string> = {
+  on: 'var(--ds-status-on-dot)',
+  off: 'var(--ds-status-off-dot)',
+  maybe: 'var(--ds-status-emergency-dot)',
 };
 
-export function TimelineBar({ slots, currentHour, isEmergency }: TimelineBarProps) {
+export function TimelineBar({
+  slots,
+  currentHour,
+  isEmergency,
+  isOffline = false,
+}: TimelineBarProps) {
   const safeSlots: HourSlotStatus[] =
     slots.length === 24 ? slots : Array.from({ length: 24 }, () => 'on');
 
   return (
     <div className="w-full" aria-label="24-годинний графік на сьогодні">
-      <div className="grid grid-cols-24 gap-[2px] items-end h-4">
+      <div className="grid grid-cols-24 gap-[2px] items-end h-[18px]">
         {safeSlots.map((slot, hour) => {
           const effectiveSlot: HourSlotStatus = isEmergency ? 'maybe' : slot;
           const isCurrent = hour === currentHour;
@@ -39,17 +45,18 @@ export function TimelineBar({ slots, currentHour, isEmergency }: TimelineBarProp
             >
               {isCurrent && (
                 <span
-                  className="w-1.5 h-1.5 rounded-full mb-[2px]"
-                  style={{ backgroundColor: 'var(--dtek-yellow)' }}
+                  className="w-[5px] h-[5px] rounded-full mb-[2px]"
+                  style={{ backgroundColor: 'var(--ds-dawn-gold)' }}
                   aria-hidden="true"
                 />
               )}
               <div
-                className={`w-full rounded-[2px] ${SLOT_COLOR[effectiveSlot]} ${
-                  isCurrent
-                    ? 'h-2.5 ring-1 ring-[#ffd100] brightness-110'
-                    : 'h-2 opacity-85'
-                }`}
+                className={`w-full rounded-[2px] ${isCurrent ? 'h-[11px]' : 'h-[8px]'}`}
+                style={{
+                  backgroundColor: SLOT_COLOR_VAR[effectiveSlot],
+                  opacity: isOffline ? 0.45 : isCurrent ? 1 : 0.86,
+                  boxShadow: isCurrent ? '0 0 0 1px var(--ds-dawn-gold)' : undefined,
+                }}
               />
             </div>
           );
@@ -57,7 +64,7 @@ export function TimelineBar({ slots, currentHour, isEmergency }: TimelineBarProp
       </div>
 
       <div
-        className="flex justify-between mt-0.5 text-[9px] tabular-nums leading-none"
+        className="flex justify-between mt-[3px] text-[9px] tabular-nums leading-none"
         style={{ color: 'var(--text-muted)' }}
       >
         <span>00</span>

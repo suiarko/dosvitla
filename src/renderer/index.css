@@ -10,33 +10,83 @@
     color-scheme: light;
   }
 
-  /* DoSvitla / DTEK Energy Brand Tokens */
-  --dtek-yellow: #f5c542;
-  --dtek-yellow-bright: #ffd100;
-  --dtek-yellow-hover: #ebb72c;
-  --dtek-yellow-active: #dba71f;
-  --dtek-ink: #18181b;
+  /* ДоСвітла (DoSvitla) Brandbook v1.0 Tokens */
+  --ds-dawn-gold: #f5c542;
+  --ds-dawn-gold-hover: #e8b630;
+  --ds-dawn-gold-active: #d9a620;
+  --ds-dawn-amber-stroke: #c68a04;
+  --ds-dawn-amber-ink: #a16b00;
+  --ds-ink: #18181b;
 
-  --surface-bg-light: #f6f6f3;
+  /* Surfaces & Text (Light / Dark) */
+  --surface-bg-light: #faf9f6;
   --surface-bg-dark: #18181b;
   --surface-card-light: #ffffff;
-  --surface-card-dark: #232327;
-  --surface-subtle-light: #e7e7e2;
-  --surface-subtle-dark: #2e2e34;
+  --surface-card-dark: #1f1f23;
+  --surface-subtle-light: #f2f1ec;
+  --surface-subtle-dark: #27272a;
   --text-primary-light: #18181b;
-  --text-primary-dark: #f8f8f6;
-  --text-muted-light: #5c5c63;
+  --text-primary-dark: #f4f4f5;
+  --text-muted-light: #71717a;
   --text-muted-dark: #a1a1aa;
-  --border-light: rgba(24, 24, 27, 0.14);
-  --border-dark: rgba(245, 197, 66, 0.2);
+  --border-light: rgba(24, 24, 27, 0.11);
+  --border-dark: #27272a;
+  --hover-surface-light: rgba(24, 24, 27, 0.07);
+  --hover-surface-dark: rgba(255, 255, 255, 0.09);
 
+  /* Semantic Accent & Status Pairs (WCAG AA+) */
+  --ds-accent-icon-light: #c68a04;
+  --ds-accent-icon-dark: #f5c542;
+  --ds-accent-text-light: #a16b00;
+  --ds-accent-text-dark: #f5c542;
+
+  --ds-status-on-light: #15803d;
+  --ds-status-on-dark: #4ade80;
+  --ds-status-on-dot-light: #16a34a;
+  --ds-status-on-dot-dark: #22c55e;
+
+  --ds-status-off-light: #be123c;
+  --ds-status-off-dark: #fb7185;
+  --ds-status-off-dot-light: #e11d48;
+  --ds-status-off-dot-dark: #f43f5e;
+
+  --ds-status-emergency-light: #9a5b00;
+  --ds-status-emergency-dark: #f5c542;
+  --ds-status-emergency-dot-light: #d97706;
+  --ds-status-emergency-dot-dark: #f5c542;
+  --ds-status-emergency-bg-light: rgba(245, 197, 66, 0.18);
+  --ds-status-emergency-bg-dark: rgba(245, 197, 66, 0.11);
+  --ds-status-emergency-border-light: rgba(217, 119, 6, 0.35);
+  --ds-status-emergency-border-dark: rgba(245, 197, 66, 0.34);
+
+  --ds-status-offline-light: #52525b;
+  --ds-status-offline-dark: #a1a1aa;
+  --ds-status-offline-bg-light: rgba(113, 113, 122, 0.11);
+  --ds-status-offline-bg-dark: rgba(161, 161, 170, 0.13);
+
+  /* Default (Light) Assignment */
   --surface-bg: var(--surface-bg-light);
   --surface-card: var(--surface-card-light);
   --surface-subtle: var(--surface-subtle-light);
   --text-primary: var(--text-primary-light);
   --text-muted: var(--text-muted-light);
   --border-color: var(--border-light);
+  --hover-surface: var(--hover-surface-light);
+  --ds-accent-icon: var(--ds-accent-icon-light);
+  --ds-accent-text: var(--ds-accent-text-light);
 
+  --ds-status-on: var(--ds-status-on-light);
+  --ds-status-on-dot: var(--ds-status-on-dot-light);
+  --ds-status-off: var(--ds-status-off-light);
+  --ds-status-off-dot: var(--ds-status-off-dot-light);
+  --ds-status-emergency: var(--ds-status-emergency-light);
+  --ds-status-emergency-dot: var(--ds-status-emergency-dot-light);
+  --ds-status-emergency-bg: var(--ds-status-emergency-bg-light);
+  --ds-status-emergency-border: var(--ds-status-emergency-border-light);
+  --ds-status-offline: var(--ds-status-offline-light);
+  --ds-status-offline-bg: var(--ds-status-offline-bg-light);
+
+  /* Fallback for runtimes without light-dark() */
   @media (prefers-color-scheme: dark) {
     --surface-bg: var(--surface-bg-dark);
     --surface-card: var(--surface-card-dark);
@@ -44,8 +94,23 @@
     --text-primary: var(--text-primary-dark);
     --text-muted: var(--text-muted-dark);
     --border-color: var(--border-dark);
+    --hover-surface: var(--hover-surface-dark);
+    --ds-accent-icon: var(--ds-accent-icon-dark);
+    --ds-accent-text: var(--ds-accent-text-dark);
+
+    --ds-status-on: var(--ds-status-on-dark);
+    --ds-status-on-dot: var(--ds-status-on-dot-dark);
+    --ds-status-off: var(--ds-status-off-dark);
+    --ds-status-off-dot: var(--ds-status-off-dot-dark);
+    --ds-status-emergency: var(--ds-status-emergency-dark);
+    --ds-status-emergency-dot: var(--ds-status-emergency-dot-dark);
+    --ds-status-emergency-bg: var(--ds-status-emergency-bg-dark);
+    --ds-status-emergency-border: var(--ds-status-emergency-border-dark);
+    --ds-status-offline: var(--ds-status-offline-dark);
+    --ds-status-offline-bg: var(--ds-status-offline-bg-dark);
   }
 
+  /* Dynamic light-dark() resolution (syncs with manual Light / Dark / Auto toggle) */
   @supports (color: light-dark(white, black)) {
     --surface-bg: light-dark(var(--surface-bg-light), var(--surface-bg-dark));
     --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
@@ -53,9 +118,24 @@
     --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
     --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
     --border-color: light-dark(var(--border-light), var(--border-dark));
+    --hover-surface: light-dark(var(--hover-surface-light), var(--hover-surface-dark));
+    --ds-accent-icon: light-dark(var(--ds-accent-icon-light), var(--ds-accent-icon-dark));
+    --ds-accent-text: light-dark(var(--ds-accent-text-light), var(--ds-accent-text-dark));
+
+    --ds-status-on: light-dark(var(--ds-status-on-light), var(--ds-status-on-dark));
+    --ds-status-on-dot: light-dark(var(--ds-status-on-dot-light), var(--ds-status-on-dot-dark));
+    --ds-status-off: light-dark(var(--ds-status-off-light), var(--ds-status-off-dark));
+    --ds-status-off-dot: light-dark(var(--ds-status-off-dot-light), var(--ds-status-off-dot-dark));
+    --ds-status-emergency: light-dark(var(--ds-status-emergency-light), var(--ds-status-emergency-dark));
+    --ds-status-emergency-dot: light-dark(var(--ds-status-emergency-dot-light), var(--ds-status-emergency-dot-dark));
+    --ds-status-emergency-bg: light-dark(var(--ds-status-emergency-bg-light), var(--ds-status-emergency-bg-dark));
+    --ds-status-emergency-border: light-dark(var(--ds-status-emergency-border-light), var(--ds-status-emergency-border-dark));
+    --ds-status-offline: light-dark(var(--ds-status-offline-light), var(--ds-status-offline-dark));
+    --ds-status-offline-bg: light-dark(var(--ds-status-offline-bg-light), var(--ds-status-offline-bg-dark));
   }
 
-  accent-color: var(--dtek-yellow);
+  --ds-ease: cubic-bezier(0.2, 0, 0, 1);
+  accent-color: var(--ds-dawn-gold);
 }
 
 html,
@@ -68,7 +148,7 @@ body,
   overflow: hidden;
   background: transparent;
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Manrope", system-ui, sans-serif;
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -81,26 +161,50 @@ body,
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: background-color 220ms var(--ds-ease), border-color 220ms var(--ds-ease), color 220ms var(--ds-ease);
 }
 
-.dtek-accent-strip {
+/* Signature 2.5px Dawn Horizon Accent Strip */
+.ds-accent-strip {
   height: 2.5px;
   width: 100%;
-  background: linear-gradient(90deg, #f5c542 0%, #ffd100 55%, #f59e0b 100%);
+  background: linear-gradient(90deg, #f5c542 0%, #f5c542 55%, rgba(245, 197, 66, 0.25) 100%);
 }
 
-.dtek-btn-primary {
-  background-color: var(--dtek-yellow);
-  color: var(--dtek-ink);
+.ds-btn-primary {
+  background-color: var(--ds-dawn-gold);
+  color: var(--ds-ink);
   font-weight: 600;
+  transition: background-color 140ms var(--ds-ease), opacity 140ms var(--ds-ease);
 }
 
-.dtek-btn-primary:hover:not(:disabled) {
-  background-color: var(--dtek-yellow-hover);
+.ds-btn-primary:hover:not(:disabled) {
+  background-color: var(--ds-dawn-gold-hover);
 }
 
-.dtek-btn-primary:active:not(:disabled) {
-  background-color: var(--dtek-yellow-active);
+.ds-btn-primary:active:not(:disabled) {
+  background-color: var(--ds-dawn-gold-active);
+}
+
+.ds-icon-btn {
+  color: var(--text-muted);
+  transition: background-color 140ms var(--ds-ease), color 140ms var(--ds-ease);
+}
+
+.ds-icon-btn:hover:not(:disabled) {
+  background-color: var(--hover-surface);
+  color: var(--text-primary);
+}
+
+.ds-subtle-pill {
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+  transition: background-color 140ms var(--ds-ease), color 140ms var(--ds-ease);
+}
+
+.ds-subtle-pill:hover:not(:disabled) {
+  background-color: var(--hover-surface);
+  color: var(--text-primary);
 }
 
 .drag-region {
@@ -115,13 +219,23 @@ body,
   background-color: var(--surface-card);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
+  transition: border-color 140ms var(--ds-ease), background-color 140ms var(--ds-ease);
 }
 
 .widget-input:focus {
-  outline: 2px solid var(--dtek-yellow);
+  outline: 2px solid var(--ds-dawn-gold);
   outline-offset: -1px;
 }
 
 .widget-input:user-invalid {
-  border-color: #ef4444;
+  border-color: var(--ds-status-off-dot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
