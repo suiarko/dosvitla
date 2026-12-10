@@ -5,6 +5,7 @@ import type {
   DtekApi,
   MockScenario,
   ProviderMode,
+  ThemeMode,
   UpdateMode,
 } from '../shared/types';
 
@@ -15,6 +16,12 @@ const api: DtekApi = {
   refreshNow: () => ipcRenderer.invoke('dtek:refresh-now') as Promise<AppState>,
   setAlwaysOnTop: (enabled: boolean) =>
     ipcRenderer.invoke('dtek:set-always-on-top', enabled) as Promise<AppState>,
+  setThemeMode: (mode: ThemeMode) =>
+    ipcRenderer.invoke('dtek:set-theme-mode', mode) as Promise<AppState>,
+  setSnapEnabled: (enabled: boolean) =>
+    ipcRenderer.invoke('dtek:set-snap-enabled', enabled) as Promise<AppState>,
+  setDevExpanded: (expanded: boolean) =>
+    ipcRenderer.invoke('dtek:set-dev-expanded', expanded) as Promise<void>,
   setProviderMode: (mode: ProviderMode) =>
     ipcRenderer.invoke('dtek:set-provider-mode', mode) as Promise<AppState>,
   setMockScenario: (scenario: MockScenario) =>

@@ -75,6 +75,8 @@ export interface DerivedStatus {
   trayTooltip: string;
 }
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export type UpdateMode = 'auto' | 'manual';
 
 export type UpdateStatusKind =
@@ -96,11 +98,21 @@ export interface UpdateState {
   message?: string;
 }
 
+export interface WidgetDimensions {
+  platform: 'mac' | 'win';
+  width: number;
+  height: number;
+  cornerRadius: number;
+}
+
 export interface AppState {
   address: AddressConfig | null;
   providerMode: ProviderMode;
   mockScenario: MockScenario;
   alwaysOnTop: boolean;
+  themeMode: ThemeMode;
+  snapEnabled: boolean;
+  dimensions: WidgetDimensions;
   snapshot: ScheduleSnapshot | null;
   isOffline: boolean;
   lastError: string | null;
@@ -113,6 +125,9 @@ export interface DtekApi {
   saveAddress: (address: AddressConfig) => Promise<AppState>;
   refreshNow: () => Promise<AppState>;
   setAlwaysOnTop: (enabled: boolean) => Promise<AppState>;
+  setThemeMode: (mode: ThemeMode) => Promise<AppState>;
+  setSnapEnabled: (enabled: boolean) => Promise<AppState>;
+  setDevExpanded: (expanded: boolean) => Promise<void>;
   setProviderMode: (mode: ProviderMode) => Promise<AppState>;
   setMockScenario: (scenario: MockScenario) => Promise<AppState>;
   setUpdateMode: (mode: UpdateMode) => Promise<AppState>;

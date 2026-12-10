@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="ДоСвітла — Знак (Dawn Gold)">
+  <g stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="10" y1="40" x2="54" y2="40" stroke-width="3.2" />
+    <line x1="20" y1="46" x2="44" y2="46" stroke-width="2.4" stroke-opacity="0.55" />
+    <path d="M 21 40 A 11 11 0 0 1 43 40" stroke-width="3.2" />
+    <line x1="32" y1="23" x2="32" y2="17" stroke-width="3" />
+    <line x1="20" y1="28" x2="15.7" y2="23.7" stroke-width="3" />
+    <line x1="44" y1="28" x2="48.3" y2="23.7" stroke-width="3" />
+    <line x1="15.6" y1="35.6" x2="9.8" y2="34" stroke-width="3" />
+    <line x1="48.4" y1="35.6" x2="54.2" y2="34" stroke-width="3" />
+  </g>
+</svg>

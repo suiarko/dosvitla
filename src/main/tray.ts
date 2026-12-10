@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { Menu, Tray, nativeImage, type NativeImage } from 'electron';
-import type { DerivedStatus, PowerState, UpdateState } from '../shared/types';
+import type { DerivedStatus, PowerState, ThemeMode, UpdateState } from '../shared/types';
 
 type TrayTone = PowerState | 'idle';
 
@@ -170,6 +170,8 @@ function getTrayIcon(tone: TrayTone): NativeImage {
 export interface TrayCallbacks {
   onToggleWindow: () => void;
   onToggleAlwaysOnTop: () => void;
+  onToggleSnap: () => void;
+  onSetThemeMode: (mode: ThemeMode) => void;
   onRefreshNow: () => void;
   onToggleAutoUpdate: () => void;
   onCheckOrInstallUpdate: () => void;
@@ -193,13 +195,15 @@ export class StatusTray {
       this.callbacks.onToggleWindow();
     });
 
-    this.update(null, true, false);
+    this.update(null, true, false, 'system', true);
   }
 
   update(
     status: DerivedStatus | null,
     alwaysOnTop: boolean,
     isOffline: boolean,
+    themeMode: ThemeMode = 'system',
+    snapEnabled = true,
     updateState?: UpdateState,
   ): void {
     const tone: TrayTone = status ? status.state : 'idle';
@@ -239,6 +243,35 @@ export class StatusTray {
         type: 'checkbox',
         checked: alwaysOnTop,
         click: () => this.callbacks.onToggleAlwaysOnTop(),
+      },
+      {
+        label: 'Магніт до сітки віджетів',
+        type: 'checkbox',
+        checked: snapEnabled,
+        click: () => this.callbacks.onToggleSnap(),
+      },
+      {
+        label: 'Тема оформлення',
+        submenu: [
+          {
+            label: 'Системна',
+            type: 'radio',
+            checked: themeMode === 'system',
+            click: () => this.callbacks.onSetThemeMode('system'),
+          },
+          {
+            label: 'Світла',
+            type: 'radio',
+            checked: themeMode === 'light',
+            click: () => this.callbacks.onSetThemeMode('light'),
+          },
+          {
+            label: 'Темна',
+            type: 'radio',
+            checked: themeMode === 'dark',
+            click: () => this.callbacks.onSetThemeMode('dark'),
+          },
+        ],
       },
       {
         label: 'Оновити графік зараз',

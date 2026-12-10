@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, screen } from 'electron';
 import type { ScheduleProvider } from '../shared/provider';
 import { deriveStatus } from '../shared/schedule-logic';
 import type {
@@ -7,8 +7,10 @@ import type {
   AppState,
   MockScenario,
   ProviderMode,
+  ThemeMode,
   UpdateMode,
 } from '../shared/types';
+import { computeSnappedPosition, getWidgetGeometry } from '../shared/window-snap';
 import { checkAndSendNotifications } from './notifications';
 import { DtekScheduleProvider } from './providers/dtek-provider';
 import { MockScheduleProvider } from './providers/mock-provider';
@@ -19,6 +21,7 @@ import { AppUpdater } from './updater';
 const POLL_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const TICK_INTERVAL_MS = 15 * 1000; // 15 seconds for accurate countdown & push triggers
 
+const widgetGeometry = getWidgetGeometry(process.platform);
 const mockProvider = new MockScheduleProvider(appStore.getMockScenario());
 const dtekProvider = new DtekScheduleProvider();
 
@@ -26,14 +29,25 @@ let mainWindow: BrowserWindow | null = null;
 let statusTray: StatusTray | null = null;
 let appUpdater: AppUpdater | null = null;
 let isQuitting = false;
+let isSnapping = false;
+let devExpanded = false;
 let pollTimer: NodeJS.Timeout | null = null;
 let tickTimer: NodeJS.Timeout | null = null;
+let moveDebounceTimer: NodeJS.Timeout | null = null;
 
 const runtimeState: AppState = {
   address: appStore.getAddress(),
   providerMode: appStore.getProviderMode(),
   mockScenario: appStore.getMockScenario(),
   alwaysOnTop: appStore.getAlwaysOnTop(),
+  themeMode: appStore.getThemeMode(),
+  snapEnabled: appStore.getSnapEnabled(),
+  dimensions: {
+    platform: widgetGeometry.platform,
+    width: widgetGeometry.width,
+    height: widgetGeometry.height,
+    cornerRadius: widgetGeometry.cornerRadius,
+  },
   snapshot: appStore.getCachedSnapshot(),
   isOffline: false,
   lastError: null,
@@ -69,7 +83,14 @@ function toggleWindow(): void {
 
 function syncTrayAndBroadcast(): void {
   const status = runtimeState.snapshot ? deriveStatus(runtimeState.snapshot) : null;
-  statusTray?.update(status, runtimeState.alwaysOnTop, runtimeState.isOffline, runtimeState.update);
+  statusTray?.update(
+    status,
+    runtimeState.alwaysOnTop,
+    runtimeState.isOffline,
+    runtimeState.themeMode,
+    runtimeState.snapEnabled,
+    runtimeState.update,
+  );
 
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('dtek:state-changed', { ...runtimeState });
@@ -119,17 +140,109 @@ function setAlwaysOnTop(enabled: boolean): AppState {
   return { ...runtimeState };
 }
 
+function setThemeMode(mode: ThemeMode): AppState {
+  runtimeState.themeMode = mode;
+  appStore.setThemeMode(mode);
+  nativeTheme.themeSource = mode;
+  syncTrayAndBroadcast();
+  return { ...runtimeState };
+}
+
+function snapWindowToGrid(force = false): void {
+  if (!mainWindow || mainWindow.isDestroyed() || isSnapping) return;
+
+  const bounds = mainWindow.getBounds();
+  const display = screen.getDisplayMatching(bounds);
+  const target = computeSnappedPosition(
+    bounds,
+    display.workArea,
+    widgetGeometry,
+    force || runtimeState.snapEnabled,
+  );
+
+  if (target.x !== bounds.x || target.y !== bounds.y) {
+    isSnapping = true;
+    mainWindow.setPosition(target.x, target.y, true);
+    setTimeout(() => {
+      isSnapping = false;
+    }, 80);
+  }
+
+  appStore.setWindowPosition({ x: target.x, y: target.y });
+}
+
+function setSnapEnabled(enabled: boolean): AppState {
+  runtimeState.snapEnabled = enabled;
+  appStore.setSnapEnabled(enabled);
+  if (enabled) {
+    snapWindowToGrid(true);
+  }
+  syncTrayAndBroadcast();
+  return { ...runtimeState };
+}
+
+function setDevExpanded(expanded: boolean): void {
+  if (devExpanded === expanded) return;
+  devExpanded = expanded;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+
+  const targetHeight =
+    widgetGeometry.height + (expanded ? widgetGeometry.devExtraHeight : 0);
+  const bounds = mainWindow.getBounds();
+  mainWindow.setContentSize(widgetGeometry.width, targetHeight, true);
+
+  // Re-clamp inside display workArea so expanding near bottom edge never clips
+  const display = screen.getDisplayMatching(bounds);
+  const maxY = display.workArea.y + display.workArea.height - targetHeight;
+  if (bounds.y > maxY) {
+    mainWindow.setPosition(bounds.x, Math.max(display.workArea.y, maxY), true);
+  }
+}
+
+function getInitialPosition(): { x: number; y: number } {
+  const primary = screen.getPrimaryDisplay().workArea;
+  const saved = appStore.getWindowPosition();
+
+  if (saved) {
+    const candidate = {
+      x: saved.x,
+      y: saved.y,
+      width: widgetGeometry.width,
+      height: widgetGeometry.height,
+    };
+    const display = screen.getDisplayMatching(candidate);
+    const snapped = computeSnappedPosition(
+      candidate,
+      display.workArea,
+      widgetGeometry,
+      runtimeState.snapEnabled,
+    );
+    return { x: snapped.x, y: snapped.y };
+  }
+
+  // Default to top-right standard desktop widget slot (matches macOS/Windows desktop grid)
+  return {
+    x: Math.round(primary.x + primary.width - widgetGeometry.width - widgetGeometry.outerMargin),
+    y: Math.round(primary.y + widgetGeometry.outerMargin),
+  };
+}
+
 function createWindow(): void {
+  const initialPos = getInitialPosition();
+
   mainWindow = new BrowserWindow({
-    width: 320,
-    height: 220,
+    x: initialPos.x,
+    y: initialPos.y,
+    width: widgetGeometry.width,
+    height: widgetGeometry.height,
     resizable: false,
     maximizable: false,
     minimizable: true,
     fullscreenable: false,
     frame: false,
+    transparent: true,
+    hasShadow: true,
     alwaysOnTop: runtimeState.alwaysOnTop,
-    backgroundColor: '#161618',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -145,6 +258,23 @@ function createWindow(): void {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
+  });
+
+  // Magnetic snap to standard widget grid & screen edges after dragging
+  mainWindow.on('moved', () => {
+    if (moveDebounceTimer) {
+      clearTimeout(moveDebounceTimer);
+      moveDebounceTimer = null;
+    }
+    snapWindowToGrid(false);
+  });
+
+  mainWindow.on('move', () => {
+    if (isSnapping) return;
+    if (moveDebounceTimer) clearTimeout(moveDebounceTimer);
+    moveDebounceTimer = setTimeout(() => {
+      snapWindowToGrid(false);
+    }, 180);
   });
 
   // Hide to Menu Bar / System Tray instead of quitting on close
@@ -185,6 +315,16 @@ function registerIpcHandlers(): void {
     setAlwaysOnTop(Boolean(enabled)),
   );
 
+  ipcMain.handle('dtek:set-theme-mode', (_event, mode: ThemeMode) => setThemeMode(mode));
+
+  ipcMain.handle('dtek:set-snap-enabled', (_event, enabled: boolean) =>
+    setSnapEnabled(Boolean(enabled)),
+  );
+
+  ipcMain.handle('dtek:set-dev-expanded', (_event, expanded: boolean) => {
+    setDevExpanded(Boolean(expanded));
+  });
+
   ipcMain.handle('dtek:set-provider-mode', async (_event, mode: ProviderMode) => {
     runtimeState.providerMode = mode;
     appStore.setProviderMode(mode);
@@ -198,7 +338,6 @@ function registerIpcHandlers(): void {
     appStore.setMockScenario(scenario);
     mockProvider.setScenario(scenario);
 
-    // Allow instant re-testing of OS push notifications when user explicitly picks a mock scenario
     appStore.clearMockNotificationKeys();
     return refreshSchedule();
   });
@@ -254,6 +393,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    nativeTheme.themeSource = runtimeState.themeMode;
     registerIpcHandlers();
     createWindow();
 
@@ -275,6 +415,8 @@ if (!gotLock) {
     statusTray = new StatusTray({
       onToggleWindow: toggleWindow,
       onToggleAlwaysOnTop: () => setAlwaysOnTop(!runtimeState.alwaysOnTop),
+      onToggleSnap: () => setSnapEnabled(!runtimeState.snapEnabled),
+      onSetThemeMode: (mode) => setThemeMode(mode),
       onRefreshNow: () => {
         void refreshSchedule();
       },
@@ -317,6 +459,7 @@ if (!gotLock) {
     isQuitting = true;
     if (pollTimer) clearInterval(pollTimer);
     if (tickTimer) clearInterval(tickTimer);
+    if (moveDebounceTimer) clearTimeout(moveDebounceTimer);
     appUpdater?.dispose();
     statusTray?.destroy();
   });

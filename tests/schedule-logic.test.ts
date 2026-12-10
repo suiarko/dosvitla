@@ -8,6 +8,7 @@ import {
 import type { ScheduleSnapshot } from '../src/shared/types';
 import { MockScheduleProvider } from '../src/main/providers/mock-provider';
 import { parseYasnoDaySchedule } from '../src/main/providers/dtek-provider';
+import { computeSnappedPosition, getWidgetGeometry } from '../src/shared/window-snap';
 
 function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapshot {
   const outageIntervals = overrides.outageIntervals ?? [
@@ -180,5 +181,50 @@ describe('isNewerVersion', () => {
     expect(isNewerVersion('0.1.1', '0.1.0')).toBe(true);
     expect(isNewerVersion('0.1.0', '0.1.0')).toBe(false);
     expect(isNewerVersion('0.0.9', '0.1.0')).toBe(false);
+  });
+});
+
+describe('window-snap (OS standard widget sizes & magnetic grid)', () => {
+  it('uses Apple WidgetKit systemMedium dimensions on macOS and Fluent Medium on Windows', () => {
+    const mac = getWidgetGeometry('darwin');
+    const win = getWidgetGeometry('win32');
+
+    expect(mac).toMatchObject({ width: 364, height: 170, cornerRadius: 22, outerMargin: 16 });
+    expect(win).toMatchObject({ width: 360, height: 180, cornerRadius: 12, outerMargin: 12 });
+  });
+
+  it('magnetically snaps near macOS desktop widget edges and grid slots', () => {
+    const mac = getWidgetGeometry('darwin');
+    const workArea = { x: 0, y: 25, width: 1440, height: 875 };
+
+    // Near top-right macOS widget slot (1440 - 16 - 364 = 1060, y = 25 + 16 = 41)
+    const snapped = computeSnappedPosition(
+      { x: 1050, y: 52, width: mac.width, height: mac.height },
+      workArea,
+      mac,
+      true,
+    );
+    expect(snapped).toEqual({ x: 1060, y: 41, snappedX: true, snappedY: true });
+
+    // Second row slot on macOS Sonoma/Sequoia grid (y = 41 + 194 = 235)
+    const row2 = computeSnappedPosition(
+      { x: 24, y: 226, width: mac.width, height: mac.height },
+      workArea,
+      mac,
+      true,
+    );
+    expect(row2).toEqual({ x: 16, y: 235, snappedX: true, snappedY: true });
+  });
+
+  it('respects snapEnabled=false while still clamping inside workArea', () => {
+    const win = getWidgetGeometry('win32');
+    const workArea = { x: 0, y: 0, width: 1920, height: 1040 };
+    const free = computeSnappedPosition(
+      { x: 105, y: 95, width: win.width, height: win.height },
+      workArea,
+      win,
+      false,
+    );
+    expect(free).toEqual({ x: 105, y: 95, snappedX: false, snappedY: false });
   });
 });

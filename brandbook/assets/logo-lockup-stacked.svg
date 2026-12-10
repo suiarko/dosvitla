@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 148" width="220" height="148" fill="none" role="img" aria-label="ДоСвітла — Вертикальний логотип">
+  <g transform="translate(62, 6) scale(1.5)" stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="32" y1="26.5" x2="32" y2="19.5" stroke-width="2.75" />
+    <line x1="24.1" y1="29.1" x2="21.1" y2="25" stroke-width="2.5" />
+    <line x1="39.9" y1="29.1" x2="42.9" y2="25" stroke-width="2.5" />
+    <line x1="19.3" y1="35.4" x2="14.6" y2="33.7" stroke-width="2.5" />
+    <line x1="44.7" y1="35.4" x2="49.4" y2="33.7" stroke-width="2.5" />
+    <path d="M 23 40 A 9 9 0 0 1 41 40" stroke-width="2.75" />
+    <line x1="14" y1="40" x2="50" y2="40" stroke-width="2.75" />
+    <line x1="22" y1="45.5" x2="42" y2="45.5" stroke-width="2" opacity="0.45" />
+  </g>
+  <text x="110" y="114" text-anchor="middle" fill="#F4F4F5" font-family="'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="600" letter-spacing="-0.02em">ДоСвітла</text>
+  <text x="110" y="134" text-anchor="middle" fill="#A1A1AA" font-family="'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" letter-spacing="0.16em">DOSVITLA</text>
+</svg>

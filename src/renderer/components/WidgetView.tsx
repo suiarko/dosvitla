@@ -36,6 +36,11 @@ export function WidgetView({
     return () => clearInterval(id);
   }, []);
 
+  // Keep native OS widget height exact (364x170 macOS / 360x180 Windows) when Dev panel is closed
+  useEffect(() => {
+    void window.dtekApi.setDevExpanded(showDevPanel);
+  }, [showDevPanel]);
+
   const status = state.snapshot ? deriveStatus(state.snapshot, now) : null;
   const addressLabel = state.address
     ? `${state.address.street}, ${state.address.house}`
@@ -58,13 +63,16 @@ export function WidgetView({
     state.update.status === 'available' || state.update.status === 'downloaded';
 
   return (
-    <div className="w-[320px] h-[220px] flex flex-col">
-      {/* Signature DTEK Yellow Top Strip */}
+    <div
+      className="widget-shell"
+      style={{ borderRadius: `${state.dimensions.cornerRadius}px` }}
+    >
+      {/* Signature DoSvitla / DTEK Gold Top Strip */}
       <div className="dtek-accent-strip shrink-0" aria-hidden="true" />
 
       {/* Compact Draggable Top Bar */}
       <header
-        className="drag-region h-[25px] px-2.5 flex items-center justify-between border-b shrink-0 gap-1"
+        className="drag-region h-[25px] px-3.5 flex items-center justify-between border-b shrink-0 gap-1"
         style={{ borderColor: 'var(--border-color)' }}
       >
         <div className="flex items-center gap-1.5 min-w-0">
@@ -122,8 +130,8 @@ export function WidgetView({
           <button
             type="button"
             onClick={onOpenSettings}
-            title="Налаштування та оновлення"
-            aria-label="Налаштування та оновлення"
+            title="Налаштування, тема, магніт і оновлення"
+            aria-label="Налаштування, тема, магніт і оновлення"
             className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
           >
@@ -146,7 +154,7 @@ export function WidgetView({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-3 pt-1.5 pb-1.5 flex flex-col justify-between min-h-0">
+      <main className="flex-1 px-3.5 pt-1.5 pb-2 flex flex-col justify-between min-h-0">
         {/* 3 Core Screen States */}
         <section className="flex-1 flex flex-col justify-center min-h-0">
           {!status ? (
@@ -156,90 +164,89 @@ export function WidgetView({
                 : state.lastError || 'Немає збережених даних. Спробуйте оновити.'}
             </div>
           ) : status.state === 'power_on' ? (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span>Світло є</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                  <span>Світло є</span>
+                </div>
+                {status.minutesRemaining !== null ? (
+                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Вимкнення о{' '}
+                    <span className="font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                      {status.targetTimeLabel}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="mt-0.5 text-[12px] font-semibold leading-snug">
+                    До кінця доби без відключень
+                  </div>
+                )}
               </div>
 
-              {status.minutesRemaining !== null ? (
-                <div className="mt-0.5 flex items-baseline justify-between gap-2">
-                  <div>
-                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Вимкнення через
-                    </div>
-                    <div className="text-[28px] font-bold leading-none tabular-nums tracking-tight">
-                      {formatDurationHHMM(status.minutesRemaining)}
-                    </div>
+              {status.minutesRemaining !== null && (
+                <div className="text-right shrink-0">
+                  <div className="text-[9.5px] leading-none" style={{ color: 'var(--text-muted)' }}>
+                    через
                   </div>
-                  {status.targetTimeLabel && (
-                    <span
-                      className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded border"
-                      style={{
-                        backgroundColor: 'var(--surface-card)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      о {status.targetTimeLabel}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div className="mt-1 text-[13px] font-semibold leading-snug">
-                  До кінця доби без відключень
+                  <div className="text-[28px] font-bold leading-none tabular-nums tracking-tight mt-0.5">
+                    {formatDurationHHMM(status.minutesRemaining)}
+                  </div>
                 </div>
               )}
             </div>
           ) : status.state === 'power_off' ? (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
-                <span>Світла немає</span>
-              </div>
-
-              <div className="mt-0.5 text-[12px] font-medium">
-                Орієнтовне ввімкнення о{' '}
-                <span className="font-bold tabular-nums">{status.targetTimeLabel ?? '--:--'}</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                  <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
+                  <span>Світла немає</span>
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Ввімкнення о{' '}
+                  <span className="font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {status.targetTimeLabel ?? '--:--'}
+                  </span>
+                </div>
               </div>
 
               {status.minutesRemaining !== null && (
-                <div className="mt-0.5 flex items-baseline gap-1.5">
-                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    через
-                  </span>
-                  <span className="text-[24px] font-bold leading-none tabular-nums text-rose-600 dark:text-rose-400">
+                <div className="text-right shrink-0">
+                  <div className="text-[9.5px] leading-none" style={{ color: 'var(--text-muted)' }}>
+                    до світла
+                  </div>
+                  <div className="text-[28px] font-bold leading-none tabular-nums tracking-tight text-rose-600 dark:text-rose-400 mt-0.5">
                     {formatDurationHHMM(status.minutesRemaining)}
-                  </span>
+                  </div>
                 </div>
               )}
             </div>
           ) : (
             <div
-              className="rounded-lg border px-2.5 py-1.5"
+              className="rounded-xl border px-2.5 py-1.5"
               style={{
-                borderColor: 'rgba(255, 209, 0, 0.55)',
-                backgroundColor: 'rgba(255, 209, 0, 0.14)',
+                borderColor: 'rgba(245, 197, 66, 0.55)',
+                backgroundColor: 'rgba(245, 197, 66, 0.14)',
               }}
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-[#ffd100]">
-                <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
-                <span>Аварія / Графіки не діють</span>
+              <div className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-amber-800 dark:text-[#f5c542]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+                  Аварія / Графіки не діють
+                </span>
+                {status.emergency?.restoreAt && (
+                  <span className="tabular-nums text-[10px]">до {status.emergency.restoreAt}</span>
+                )}
               </div>
-              <p className="mt-0.5 text-[11px] leading-tight line-clamp-2">
+              <p className="mt-0.5 text-[10.5px] leading-tight line-clamp-2">
                 {status.emergency?.reason ?? 'Аварійні або екстрені відключення ДТЕК'}
               </p>
-              {status.emergency?.restoreAt && (
-                <div className="mt-1 text-[10px] font-semibold tabular-nums text-amber-900 dark:text-amber-200">
-                  Відновлення орієнтовно о {status.emergency.restoreAt}
-                </div>
-              )}
             </div>
           )}
         </section>
 
         {/* 24-Hour Timeline Strip */}
-        <section className="mt-1.5">
+        <section className="mt-1">
           <TimelineBar
             slots={state.snapshot?.hourlySlots ?? []}
             currentHour={now.getHours()}
@@ -247,7 +254,7 @@ export function WidgetView({
           />
         </section>
 
-        {/* Dev / Mock Testing Bar */}
+        {/* Dev / Mock Testing Bar (expands window height cleanly when toggled on) */}
         {showDevPanel && (
           <section
             className="mt-1.5 pt-1 border-t flex items-center justify-between gap-1"

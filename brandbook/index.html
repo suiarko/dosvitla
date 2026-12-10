@@ -1,0 +1,2941 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const saved = localStorage.getItem('dosvitla-brandbook-scheme');
+        if (saved === 'light' || saved === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch (_) {}
+    </script>
+    <title>ДоСвітла (DoSvitla) — Брендбук v1.0</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon-dark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./tokens/tokens.css" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        font-family: var(--ds-font-brand);
+        background: var(--ds-bg);
+        color: var(--ds-text-primary);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      body {
+        margin: 0;
+        background: var(--ds-bg);
+        color: var(--ds-text-primary);
+        line-height: 1.6;
+        font-size: 15px;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mono {
+        font-family: var(--ds-font-mono);
+      }
+
+      /* Layout Shell */
+      .shell {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100dvh;
+      }
+
+      /* Left Navigation Rail */
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 20px 20px;
+        border-right: 1px solid var(--ds-border);
+        background: var(--ds-bg);
+        overflow-y: auto;
+      }
+
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 6px 20px;
+        border-bottom: 1px solid var(--ds-border);
+        margin-bottom: 18px;
+      }
+
+      .sidebar-brand-icon {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+      }
+
+      .sidebar-brand-name {
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+      }
+
+      .sidebar-brand-meta {
+        font-size: 11px;
+        color: var(--ds-text-muted);
+        margin-top: 2px;
+      }
+
+      .nav-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        font-size: 13px;
+        color: var(--ds-text-secondary);
+        transition: background var(--ds-duration-fast) var(--ds-ease-standard),
+          color var(--ds-duration-fast) var(--ds-ease-standard);
+      }
+
+      .nav-link:hover {
+        background: var(--ds-surface-elevated);
+        color: var(--ds-text-primary);
+      }
+
+      .nav-link.active {
+        background: var(--ds-surface);
+        color: var(--ds-text-primary);
+        font-weight: 500;
+        box-shadow: inset 0 0 0 1px var(--ds-border);
+      }
+
+      .nav-num {
+        font-family: var(--ds-font-mono);
+        font-size: 10.5px;
+        color: var(--ds-text-muted);
+        width: 18px;
+        flex-shrink: 0;
+      }
+
+      .nav-link.active .nav-num {
+        color: var(--ds-accent-text);
+      }
+
+      .sidebar-controls {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--ds-border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .scheme-segmented {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 3px;
+        border-radius: 9px;
+        background: var(--ds-surface-elevated);
+        border: 1px solid var(--ds-border);
+        gap: 2px;
+      }
+
+      .scheme-btn {
+        font-size: 11.5px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        color: var(--ds-text-secondary);
+        font-weight: 500;
+        transition: all var(--ds-duration-fast) var(--ds-ease-standard);
+      }
+
+      .scheme-btn[aria-pressed='true'] {
+        background: var(--ds-surface);
+        color: var(--ds-text-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .print-btn {
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--ds-border);
+        background: var(--ds-surface);
+        font-size: 12.5px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+      }
+
+      .print-btn:hover {
+        border-color: var(--ds-border-strong);
+      }
+
+      /* Main Content Area */
+      .content {
+        min-width: 0;
+        max-width: 1060px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 48px 56px 120px;
+      }
+
+      /* Hero Cover */
+      .hero {
+        position: relative;
+        padding: 44px 0 64px;
+        border-bottom: 1px solid var(--ds-border);
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--ds-font-mono);
+        font-size: 11.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ds-text-muted);
+        margin-bottom: 18px;
+      }
+
+      .eyebrow-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ds-dawn-gold);
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(44px, 6vw, 68px);
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        font-weight: 600;
+      }
+
+      .hero-sub {
+        margin: 20px 0 28px;
+        font-size: 17px;
+        line-height: 1.55;
+        color: var(--ds-text-secondary);
+        max-width: 52ch;
+      }
+
+      .hero-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .tag {
+        font-size: 12px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--ds-border);
+        background: var(--ds-surface);
+        color: var(--ds-text-secondary);
+      }
+
+      .hero-emblem-card {
+        position: relative;
+        aspect-ratio: 1;
+        max-width: 290px;
+        width: 100%;
+        justify-self: end;
+        border-radius: 36px;
+        background: #18181b;
+        border: 1px solid #27272a;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16);
+      }
+
+      .hero-emblem-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 62%, rgba(245, 197, 66, 0.2), transparent 58%);
+      }
+
+      .hero-emblem-card svg {
+        position: relative;
+        width: 72%;
+        height: 72%;
+      }
+
+      .hero-caption {
+        position: absolute;
+        bottom: 16px;
+        left: 20px;
+        right: 20px;
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--ds-font-mono);
+        font-size: 10px;
+        color: rgba(250, 249, 246, 0.5);
+        letter-spacing: 0.06em;
+      }
+
+      /* Section Structure */
+      .section {
+        padding: 72px 0;
+        border-bottom: 1px solid var(--ds-border);
+        scroll-margin-top: 24px;
+      }
+
+      .section:last-of-type {
+        border-bottom: 0;
+      }
+
+      .section-header {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 16px;
+        align-items: baseline;
+        margin-bottom: 36px;
+      }
+
+      .section-num {
+        font-family: var(--ds-font-mono);
+        font-size: 13px;
+        color: var(--ds-accent-text);
+        font-weight: 500;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 30px;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        font-weight: 600;
+      }
+
+      .section-lead {
+        margin: 12px 0 0;
+        font-size: 15.5px;
+        color: var(--ds-text-secondary);
+        max-width: 66ch;
+      }
+
+      .subsection-title {
+        margin: 40px 0 16px;
+        font-size: 13px;
+        font-family: var(--ds-font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--ds-text-muted);
+        font-weight: 500;
+      }
+
+      /* Cards & Grids */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .card {
+        background: var(--ds-surface);
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-md);
+        padding: 22px 24px;
+      }
+
+      .card-subtle {
+        background: var(--ds-surface-elevated);
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-md);
+        padding: 22px 24px;
+      }
+
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      .card p,
+      .card-subtle p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--ds-text-secondary);
+      }
+
+      .principle-index {
+        font-family: var(--ds-font-mono);
+        font-size: 11px;
+        color: var(--ds-accent-text);
+        margin-bottom: 10px;
+        display: block;
+      }
+
+      /* Forced-theme Showcase Surfaces (Modern Web Guidance compliant) */
+      .surface-dark {
+        color-scheme: only dark;
+        background: #18181b;
+        color: #faf9f6;
+        border: 1px solid #27272a;
+        accent-color: #f5c542;
+      }
+
+      .surface-light {
+        color-scheme: only light;
+        background: #faf9f6;
+        color: #18181b;
+        border: 1px solid #e4e4e0;
+        accent-color: #c68a04;
+      }
+
+      /* Tone of Voice Table */
+      .spec-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        background: var(--ds-surface);
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-md);
+        overflow: hidden;
+      }
+
+      .spec-table th,
+      .spec-table td {
+        text-align: left;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--ds-border);
+        vertical-align: top;
+      }
+
+      .spec-table tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .spec-table th {
+        font-family: var(--ds-font-mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ds-text-muted);
+        background: var(--ds-surface-elevated);
+        font-weight: 500;
+      }
+
+      .badge-do {
+        display: inline-block;
+        font-family: var(--ds-font-mono);
+        font-size: 10.5px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--ds-status-on-bg);
+        color: var(--ds-status-on);
+        font-weight: 600;
+        margin-right: 6px;
+      }
+
+      .badge-dont {
+        display: inline-block;
+        font-family: var(--ds-font-mono);
+        font-size: 10.5px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--ds-status-off-bg);
+        color: var(--ds-status-off);
+        font-weight: 600;
+        margin-right: 6px;
+      }
+
+      /* Logo Anatomy */
+      .anatomy-stage {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 24px;
+        align-items: center;
+      }
+
+      .anatomy-grid-box {
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: 20px;
+        background-color: #18181b;
+        background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        background-size: 20px 20px;
+        border: 1px solid #27272a;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .anatomy-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .anatomy-list li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 12px;
+        font-size: 13.5px;
+        color: var(--ds-text-secondary);
+      }
+
+      .anatomy-list strong {
+        color: var(--ds-text-primary);
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .anatomy-marker {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--ds-surface-elevated);
+        border: 1px solid var(--ds-border-strong);
+        display: grid;
+        place-items: center;
+        font-family: var(--ds-font-mono);
+        font-size: 11px;
+        color: var(--ds-accent-text);
+        font-weight: 600;
+      }
+
+      /* Logo Showcase Tiles */
+      .logo-tile {
+        border-radius: var(--ds-radius-md);
+        padding: 28px 20px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        min-height: 176px;
+      }
+
+      .logo-tile-caption {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        opacity: 0.72;
+        border-top: 1px solid currentColor;
+        border-top-color: color-mix(in srgb, currentColor 14%, transparent);
+        padding-top: 10px;
+      }
+
+      /* Don'ts Grid */
+      .dont-card {
+        background: var(--ds-surface);
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-sm);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .dont-preview {
+        height: 92px;
+        border-radius: 8px;
+        background: var(--ds-surface-elevated);
+        display: grid;
+        place-items: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .dont-preview::after {
+        content: '✕';
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--ds-status-off-bg);
+        color: var(--ds-status-off);
+        font-size: 11px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+      }
+
+      .dont-card span {
+        font-size: 12.5px;
+        color: var(--ds-text-secondary);
+        line-height: 1.4;
+      }
+
+      /* Color Swatches */
+      .ratio-bar {
+        height: 14px;
+        border-radius: 999px;
+        overflow: hidden;
+        display: flex;
+        border: 1px solid var(--ds-border);
+        margin: 14px 0 10px;
+      }
+
+      .swatch {
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-sm);
+        overflow: hidden;
+        background: var(--ds-surface);
+        text-align: left;
+        padding: 0;
+        transition: transform var(--ds-duration-fast) var(--ds-ease-standard),
+          border-color var(--ds-duration-fast) var(--ds-ease-standard);
+      }
+
+      .swatch:hover {
+        transform: translateY(-2px);
+        border-color: var(--ds-border-strong);
+      }
+
+      .swatch-color {
+        height: 76px;
+        width: 100%;
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 8px 10px;
+      }
+
+      .swatch-copy-hint {
+        font-family: var(--ds-font-mono);
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        opacity: 0;
+        transition: opacity var(--ds-duration-fast);
+      }
+
+      .swatch:hover .swatch-copy-hint {
+        opacity: 1;
+      }
+
+      .swatch-body {
+        padding: 12px 14px;
+      }
+
+      .swatch-name {
+        font-size: 13.5px;
+        font-weight: 600;
+        margin-bottom: 3px;
+      }
+
+      .swatch-hex {
+        font-family: var(--ds-font-mono);
+        font-size: 12px;
+        color: var(--ds-text-secondary);
+      }
+
+      .swatch-role {
+        font-size: 11.5px;
+        color: var(--ds-text-muted);
+        margin-top: 6px;
+        line-height: 1.35;
+      }
+
+      /* Typography Specimens */
+      .type-row {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 20px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--ds-border);
+        align-items: baseline;
+      }
+
+      .type-row:last-child {
+        border-bottom: 0;
+      }
+
+      .type-meta {
+        font-family: var(--ds-font-mono);
+        font-size: 11.5px;
+        color: var(--ds-text-muted);
+        line-height: 1.5;
+      }
+
+      /* Icon Grid */
+      .icon-cell {
+        background: var(--ds-surface);
+        border: 1px solid var(--ds-border);
+        border-radius: var(--ds-radius-sm);
+        padding: 18px 12px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        font-size: 11.5px;
+        color: var(--ds-text-secondary);
+      }
+
+      .icon-cell svg {
+        width: 22px;
+        height: 22px;
+        color: var(--ds-text-primary);
+      }
+
+      /* Interactive Pill Switchers */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        padding: 12px 16px;
+        border-radius: var(--ds-radius-sm);
+        background: var(--ds-surface);
+        border: 1px solid var(--ds-border);
+      }
+
+      .pill-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: var(--ds-surface-elevated);
+        padding: 3px;
+        border-radius: 9px;
+      }
+
+      .pill-btn {
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+        color: var(--ds-text-secondary);
+        transition: all var(--ds-duration-fast) var(--ds-ease-standard);
+      }
+
+      .pill-btn.active {
+        background: var(--ds-surface);
+        color: var(--ds-text-primary);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Live Desktop Widget Mockup (Pixel-faithful 320x220) */
+      .mockup-stage {
+        border-radius: 18px;
+        padding: 36px 28px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+
+      .desktop-widget {
+        width: 320px;
+        height: 220px;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        font-family: var(--ds-font-widget);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+        flex-shrink: 0;
+      }
+
+      .dw-dark {
+        background: #18181b;
+        color: #faf9f6;
+        border: 1px solid #27272a;
+        --w-muted: #a1a1aa;
+        --w-border: rgba(255, 255, 255, 0.08);
+        --w-card: #222226;
+      }
+
+      .dw-light {
+        background: #faf9f6;
+        color: #18181b;
+        border: 1px solid #e4e4e0;
+        --w-muted: #71717a;
+        --w-border: rgba(24, 24, 27, 0.1);
+        --w-card: #ffffff;
+      }
+
+      .dw-strip {
+        height: 2.5px;
+        width: 100%;
+        background: linear-gradient(90deg, #f5c542 0%, #f5c542 55%, rgba(245, 197, 66, 0.25) 100%);
+      }
+
+      .dw-header {
+        height: 30px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--w-border);
+        font-size: 11px;
+      }
+
+      .dw-body {
+        flex: 1;
+        padding: 12px 14px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .dw-timeline {
+        display: grid;
+        grid-template-columns: repeat(24, 1fr);
+        gap: 2px;
+        align-items: end;
+        height: 18px;
+      }
+
+      .dw-slot-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+      }
+
+      .dw-slot {
+        width: 100%;
+        height: 8px;
+        border-radius: 2px;
+        opacity: 0.88;
+      }
+
+      .dw-slot.current {
+        height: 11px;
+        opacity: 1;
+        box-shadow: 0 0 0 1px #f5c542;
+      }
+
+      .dw-dot-now {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #f5c542;
+        margin-bottom: 2px;
+      }
+
+      .dw-hours {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        color: var(--w-muted);
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .dw-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        color: var(--w-muted);
+        padding-top: 6px;
+        border-top: 1px solid var(--w-border);
+      }
+
+      /* Menu Bar & Notification Mockups */
+      .menubar-mock {
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 8px;
+        background: rgba(24, 24, 27, 0.92);
+        border: 1px solid #27272a;
+        color: #faf9f6;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 12px;
+        font-family: var(--ds-font-widget);
+      }
+
+      .notif-mock {
+        width: 320px;
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+      }
+
+      /* Mobile Widgets Mockups */
+      .mobile-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: flex-start;
+        justify-content: center;
+      }
+
+      .ios-small {
+        width: 164px;
+        height: 164px;
+        border-radius: 26px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-family: var(--ds-font-widget);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+      }
+
+      .ios-medium {
+        width: 344px;
+        height: 164px;
+        border-radius: 26px;
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-family: var(--ds-font-widget);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+      }
+
+      .dynamic-island {
+        width: 312px;
+        border-radius: 999px;
+        padding: 10px 16px;
+        background: #09090b;
+        color: #faf9f6;
+        border: 1px solid #27272a;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--ds-font-widget);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      }
+
+      .android-strip {
+        width: 344px;
+        border-radius: 20px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: var(--ds-font-widget);
+      }
+
+      /* Embeddable Web Widget Sandbox */
+      .host-canvas {
+        border-radius: 16px;
+        border: 1px solid var(--ds-border);
+        overflow: hidden;
+        transition: background var(--ds-duration-normal) var(--ds-ease-standard);
+      }
+
+      .host-chrome {
+        height: 36px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+        font-family: var(--ds-font-mono);
+        font-size: 11px;
+      }
+
+      .chrome-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.25;
+      }
+
+      .host-body {
+        padding: 28px 28px 36px;
+        min-height: 250px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+
+      .code-block {
+        position: relative;
+        color-scheme: only dark;
+        background: #141417;
+        color: #e4e4e7;
+        border: 1px solid #27272a;
+        border-radius: 12px;
+        padding: 18px 20px;
+        font-family: var(--ds-font-mono);
+        font-size: 12.5px;
+        line-height: 1.65;
+        overflow-x: auto;
+        margin: 16px 0 0;
+      }
+
+      .copy-code-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        font-family: var(--ds-font-mono);
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 7px;
+        background: #27272a;
+        color: #faf9f6;
+        border: 1px solid #3f3f46;
+      }
+
+      .copy-code-btn:hover {
+        background: #3f3f46;
+      }
+
+      /* OG Card Preview */
+      .og-preview {
+        aspect-ratio: 1200 / 630;
+        width: 100%;
+        border-radius: 18px;
+        background: #18181b;
+        border: 1px solid #27272a;
+        color: #faf9f6;
+        padding: 44px 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .og-preview::before {
+        content: '';
+        position: absolute;
+        right: -80px;
+        bottom: -100px;
+        width: 440px;
+        height: 440px;
+        background: radial-gradient(circle, rgba(245, 197, 66, 0.18), transparent 65%);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: #18181b;
+        color: #faf9f6;
+        border: 1px solid #27272a;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: all var(--ds-duration-normal) var(--ds-ease-standard);
+        z-index: 100;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Responsive */
+      @media (max-width: 960px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: static;
+          height: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--ds-border);
+        }
+        .nav-list {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+        .content {
+          padding: 32px 24px 80px;
+        }
+        .hero,
+        .anatomy-stage,
+        .grid-2,
+        .grid-3,
+        .grid-4 {
+          grid-template-columns: 1fr;
+        }
+        .hero-emblem-card {
+          justify-self: start;
+          max-width: 220px;
+        }
+        .section-header,
+        .type-row {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+
+      /* Print / Export to PDF */
+      @media print {
+        :root {
+          color-scheme: light;
+        }
+        .sidebar,
+        .toolbar,
+        .copy-code-btn,
+        .toast {
+          display: none !important;
+        }
+        .shell {
+          display: block;
+        }
+        .content {
+          max-width: 100%;
+          padding: 0;
+        }
+        .section {
+          break-inside: avoid-page;
+          page-break-inside: avoid;
+          padding: 28px 0;
+        }
+        .card,
+        .swatch,
+        .desktop-widget,
+        .ios-small,
+        .ios-medium {
+          break-inside: avoid;
+          box-shadow: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <!-- Navigation Sidebar -->
+      <aside class="sidebar" aria-label="Навігація брендбуком">
+        <a href="#top" class="sidebar-brand">
+          <svg
+            class="sidebar-brand-icon"
+            viewBox="0 0 512 512"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <radialGradient id="sbGlow" cx="50%" cy="62%" r="44%">
+                <stop offset="0%" stop-color="#F5C542" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#18181B" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect x="16" y="16" width="480" height="480" rx="108" fill="#18181B" stroke="#27272A" stroke-width="6" />
+            <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#sbGlow)" />
+            <g transform="translate(80, 84) scale(5.5)" stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="10" y1="40" x2="54" y2="40" stroke-width="3.2" />
+              <line x1="20" y1="46" x2="44" y2="46" stroke-width="2.4" stroke-opacity="0.55" />
+              <path d="M 21 40 A 11 11 0 0 1 43 40" stroke-width="3.2" />
+              <line x1="32" y1="23" x2="32" y2="17" stroke-width="3" />
+              <line x1="20" y1="28" x2="15.7" y2="23.7" stroke-width="3" />
+              <line x1="44" y1="28" x2="48.3" y2="23.7" stroke-width="3" />
+              <line x1="15.6" y1="35.6" x2="9.8" y2="34" stroke-width="3" />
+              <line x1="48.4" y1="35.6" x2="54.2" y2="34" stroke-width="3" />
+            </g>
+          </svg>
+          <div>
+            <div class="sidebar-brand-name">ДоСвітла</div>
+            <div class="sidebar-brand-meta">Брендбук · v1.0</div>
+          </div>
+        </a>
+
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="#philosophy"><span class="nav-num">01</span>Філософія бренду</a></li>
+          <li><a class="nav-link" href="#voice"><span class="nav-num">02</span>Тон комунікації</a></li>
+          <li><a class="nav-link" href="#logo"><span class="nav-num">03</span>Логотип та знак</a></li>
+          <li><a class="nav-link" href="#colors"><span class="nav-num">04</span>Кольорова система</a></li>
+          <li><a class="nav-link" href="#typography"><span class="nav-num">05</span>Типографіка</a></li>
+          <li><a class="nav-link" href="#iconography"><span class="nav-num">06</span>Іконки та 24h шкала</a></li>
+          <li><a class="nav-link" href="#layout"><span class="nav-num">07</span>Сітка і поверхні</a></li>
+          <li><a class="nav-link" href="#states"><span class="nav-num">08</span>Стани та рух</a></li>
+          <li><a class="nav-link" href="#desktop"><span class="nav-num">09</span>Десктоп-віджет</a></li>
+          <li><a class="nav-link" href="#mobile"><span class="nav-num">10</span>Мобільні віджети</a></li>
+          <li><a class="nav-link" href="#web-embed"><span class="nav-num">11</span>Веб-віджет для сайтів</a></li>
+          <li><a class="nav-link" href="#applications"><span class="nav-num">12</span>Носії та експорт</a></li>
+        </ul>
+
+        <div class="sidebar-controls">
+          <div class="scheme-segmented" role="group" aria-label="Тема брендбуку">
+            <button type="button" class="scheme-btn" data-scheme="system" aria-pressed="true">Авто</button>
+            <button type="button" class="scheme-btn" data-scheme="light" aria-pressed="false">Світла</button>
+            <button type="button" class="scheme-btn" data-scheme="dark" aria-pressed="false">Темна</button>
+          </div>
+          <button type="button" class="print-btn" onclick="window.print()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V2h12v7" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Друк / Зберегти PDF
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="content" id="top">
+        <!-- HERO COVER -->
+        <header class="hero">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              <span>БРЕНДБУК І ДИЗАЙН-СИСТЕМА · V1.0</span>
+            </div>
+            <h1>ДоСвітла</h1>
+            <p class="hero-sub">
+              Мінімалістична візуальна та вербальна система для віджета відстеження світла.
+              Спокійна ясність на робочому столі, екрані смартфона та на будь-якому вебсайті.
+            </p>
+            <div class="hero-tags">
+              <span class="tag">macOS · Windows</span>
+              <span class="tag">iOS · Android</span>
+              <span class="tag">Embeddable Web Widget</span>
+              <span class="tag">Minimalist · Calm Tech</span>
+            </div>
+          </div>
+
+          <div class="hero-emblem-card">
+            <svg viewBox="0 0 64 64" fill="none" role="img" aria-label="Знак ДоСвітла">
+              <g stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="10" y1="40" x2="54" y2="40" stroke-width="3.2" />
+                <line x1="20" y1="46" x2="44" y2="46" stroke-width="2.4" stroke-opacity="0.55" />
+                <path d="M 21 40 A 11 11 0 0 1 43 40" stroke-width="3.2" />
+                <line x1="32" y1="23" x2="32" y2="17" stroke-width="3" />
+                <line x1="20" y1="28" x2="15.7" y2="23.7" stroke-width="3" />
+                <line x1="44" y1="28" x2="48.3" y2="23.7" stroke-width="3" />
+                <line x1="15.6" y1="35.6" x2="9.8" y2="34" stroke-width="3" />
+                <line x1="48.4" y1="35.6" x2="54.2" y2="34" stroke-width="3" />
+              </g>
+            </svg>
+            <div class="hero-caption">
+              <span>#18181B · #F4F4F5</span>
+              <span>#F5C542</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- 01. PHILOSOPHY -->
+        <section class="section" id="philosophy">
+          <div class="section-header">
+            <span class="section-num">01</span>
+            <div>
+              <h2 class="section-title">Філософія та стратегія бренду</h2>
+              <p class="section-lead">
+                Назва <strong>«ДоСвітла»</strong> (лат. <em>DoSvitla</em>) поєднує два тихі, але сильні сенси:
+                точний відлік часу <em>до повернення світла</em> та відчуття раннього світанку,
+                коли темрява відступає і з'являється визначеність.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <span class="principle-index">МІСІЯ</span>
+              <h3>Зняти тривогу невизначеності</h3>
+              <p>
+                Давати людині точну відповідь про стан електроенергії за один погляд — без реклами,
+                паніки та складних таблиць.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">АРХЕТИП</span>
+              <h3>Тихий навігатор</h3>
+              <p>
+                Як якісний настільний годинник або барометр: непомітний, коли все гаразд,
+                і бездоганно надійний у момент, коли потрібен.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">ПОЗИЦІОНУВАННЯ</span>
+              <h3>Інструмент, а не стрічка новин</h3>
+              <p>
+                ДоСвітла не бореться за увагу користувача. Успіх дизайну — це 1 секунда контакту,
+                після якої людина спокійно повертається до своїх справ.
+              </p>
+            </div>
+          </div>
+
+          <div class="subsection-title">Чотири принципи мінімалізму ДоСвітла</div>
+          <div class="grid-2">
+            <div class="card-subtle">
+              <span class="principle-index">01 / ТИША ЗАМІСТЬ ШУМУ</span>
+              <h3>Один головний сигнал на екрані</h3>
+              <p>
+                Кожен віджет відповідає на одне запитання: «Чи є світло і коли наступна зміна?».
+                Усі другорядні деталі приховані за налаштуваннями або показуються лише за запитом.
+              </p>
+            </div>
+            <div class="card-subtle">
+              <span class="principle-index">02 / ОПТИЧНА ЯСНІСТЬ ЗА 1 СЕКУНДУ</span>
+              <h3>Ієрархія цифр і шкали</h3>
+              <p>
+                Таймер завжди має найбільший візуальний контраст і моноширинні цифри (`tabular-nums`),
+                а 24-годинна шкала дає контекст доби без жодного зайвого слова.
+              </p>
+            </div>
+            <div class="card-subtle">
+              <span class="principle-index">03 / КОМФОРТ У ТЕМРЯВІ</span>
+              <h3>Спроєктовано для вечора без світла</h3>
+              <p>
+                Під час відключень люди дивляться на екран у темній кімнаті. Темна тема на базі
+                матового обсидіану `#18181B` і теплого золота `#F5C542` не ріже очі.
+              </p>
+            </div>
+            <div class="card-subtle">
+              <span class="principle-index">04 / ВВІЧЛИВИЙ ГІСТЬ НА БУДЬ-ЯКОМУ САЙТІ</span>
+              <h3>Адаптивність без втрати впізнаваності</h3>
+              <p>
+                Вбудований веб-віджет поважає дизайн сайту-хоста, не конфліктує зі стилями
+                і зберігає впізнаваність ДоСвітла через геометрію, 24h шкалу та тонкий акцент.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02. TONE OF VOICE -->
+        <section class="section" id="voice">
+          <div class="section-header">
+            <span class="section-num">02</span>
+            <div>
+              <h2 class="section-title">Вербальна ідентичність (Tone of Voice)</h2>
+              <p class="section-lead">
+                Мова ДоСвітла — спокійна, виважена, без канцеляризмів і без зайвого драматизму.
+                Навіть в аварійній ситуації бренд говорить чітко та по суті.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom: 28px">
+            <div class="card">
+              <h3>Спокійний</h3>
+              <p>Без знаків оклику, CAPS LOCK та тривожних «УВАГА! ТЕРМІНОВО!».</p>
+            </div>
+            <div class="card">
+              <h3>Точний</h3>
+              <p>Факти, години та тривалість. Завжди позначаємо орієнтовність часу.</p>
+            </div>
+            <div class="card">
+              <h3>Лаконічний</h3>
+              <p>У віджеті кожне слово займає місце. 2–4 слова замість речення.</p>
+            </div>
+            <div class="card">
+              <h3>Людяний</h3>
+              <p>Природна українська мова без сухих енергетичних абревіатур у заголовках.</p>
+            </div>
+          </div>
+
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th style="width: 22%">Контекст</th>
+                <th style="width: 39%">Так (ДоСвітла)</th>
+                <th style="width: 39%">Ні (Уникаємо)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Написання назви</strong></td>
+                <td><span class="badge-do">ТАК</span> <code>ДоСвітла</code> (укр.), <code>DoSvitla</code> (лат.)</td>
+                <td><span class="badge-dont">НІ</span> ДО СВІТЛА, доСвітла, Do Svitla, ДТЕК-віджет</td>
+              </tr>
+              <tr>
+                <td><strong>Статус: є світло</strong></td>
+                <td><span class="badge-do">ТАК</span> Світло є · Вимкнення через 02:15 (о 18:00)</td>
+                <td><span class="badge-dont">НІ</span> Електропостачання наявне! Планове відключення!</td>
+              </tr>
+              <tr>
+                <td><strong>Статус: немає світла</strong></td>
+                <td><span class="badge-do">ТАК</span> Світла немає · До світла 01:40 (орієнтовно о 21:00)</td>
+                <td><span class="badge-dont">НІ</span> ЕЛЕКТРИКА ВІДСУТНЯ. Очікуйте відновлення.</td>
+              </tr>
+              <tr>
+                <td><strong>Аварійні відключення</strong></td>
+                <td><span class="badge-do">ТАК</span> Екстрені відключення · Графіки тимчасово не діють</td>
+                <td><span class="badge-dont">НІ</span> КРИТИЧНА АВАРІЯ! Світла може не бути довго!</td>
+              </tr>
+              <tr>
+                <td><strong>Push за 30 хв</strong></td>
+                <td><span class="badge-do">ТАК</span> Вимкнення за 30 хв · о 18:00 за графіком</td>
+                <td><span class="badge-dont">НІ</span> Не забудьте зарядити пристрої, скоро вимкнуть світло!</td>
+              </tr>
+              <tr>
+                <td><strong>Офлайн / Кеш</strong></td>
+                <td><span class="badge-do">ТАК</span> Офлайн · Показано графік станом на 14:20</td>
+                <td><span class="badge-dont">НІ</span> Помилка 503: не вдалося підключитися до сервера</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 03. LOGO & MARK -->
+        <section class="section" id="logo">
+          <div class="section-header">
+            <span class="section-num">03</span>
+            <div>
+              <h2 class="section-title">Логотип та знак</h2>
+              <p class="section-lead">
+                Система логотипу складається з двох основних форм, створених на основі затверджених
+                SVG-оригіналів: <strong>іконки застосунку</strong> в темному squircle-контейнері
+                (<code>512×512</code>) та <strong>відкритого горизонтального локапу</strong>
+                (<code>228×64</code>) зі шрифтом <strong>Manrope SemiBold</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="subsection-title">Анатомія знаку та модульна сітка (64×64 / 512×512)</div>
+          <div class="anatomy-stage">
+            <div class="anatomy-grid-box">
+              <svg viewBox="0 0 64 64" width="260" height="260" fill="none" aria-label="Схема побудови логотипу">
+                <!-- Construction guides -->
+                <rect x="6" y="6" width="52" height="52" rx="11.5" stroke="rgba(255,255,255,0.16)" stroke-width="0.5" stroke-dasharray="2 2" />
+                <line x1="32" y1="6" x2="32" y2="58" stroke="rgba(245,197,66,0.22)" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                <line x1="6" y1="40" x2="58" y2="40" stroke="rgba(245,197,66,0.22)" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                <circle cx="32" cy="40" r="11" stroke="rgba(245,197,66,0.25)" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                <circle cx="32" cy="40" r="17" stroke="rgba(255,255,255,0.14)" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                <circle cx="32" cy="40" r="23" stroke="rgba(255,255,255,0.14)" stroke-width="0.4" stroke-dasharray="1.5 1.5" />
+                <!-- Exact Logo Geometry -->
+                <g stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="10" y1="40" x2="54" y2="40" stroke-width="3.2" />
+                  <line x1="20" y1="46" x2="44" y2="46" stroke-width="2.4" stroke-opacity="0.55" />
+                  <path d="M 21 40 A 11 11 0 0 1 43 40" stroke-width="3.2" />
+                  <line x1="32" y1="23" x2="32" y2="17" stroke-width="3" />
+                  <line x1="20" y1="28" x2="15.7" y2="23.7" stroke-width="3" />
+                  <line x1="44" y1="28" x2="48.3" y2="23.7" stroke-width="3" />
+                  <line x1="15.6" y1="35.6" x2="9.8" y2="34" stroke-width="3" />
+                  <line x1="48.4" y1="35.6" x2="54.2" y2="34" stroke-width="3" />
+                </g>
+              </svg>
+            </div>
+
+            <ul class="anatomy-list">
+              <li>
+                <span class="anatomy-marker">1</span>
+                <div>
+                  <strong>Світило та горизонт (оптична компенсація)</strong>
+                  В іконці застосунку (<code>64×64</code>): півколо <code>r=11</code>, горизонт <code>10..54</code>,
+                  <code>stroke 3.2px</code>. У горизонтальному локапі поруч із текстом лінії делікатніші:
+                  <code>r=9</code>, <code>stroke 2.75px / 2.5px</code> — щоб оптично врівноважити <code>Manrope 600</code>.
+                </div>
+              </li>
+              <li>
+                <span class="anatomy-marker">2</span>
+                <div>
+                  <strong>П'ять променів світанку (linecap: round)</strong>
+                  Промені побудовані симетрично навколо вертикальної осі (<code>x=32</code>) — центральний,
+                  два діагональні та два приземні. Закруглені кінці ліній пом'якшують геометрію.
+                </div>
+              </li>
+              <li>
+                <span class="anatomy-marker">3</span>
+                <div>
+                  <strong>Нижня лінія відблиску (opacity 45–55%)</strong>
+                  Тонший горизонтальний штрих під горизонтом (<code>stroke 2.0–2.4px</code>) символізує
+                  м'який відблиск світла й формує унікальний силует бренду.
+                </div>
+              </li>
+              <li>
+                <span class="anatomy-marker">4</span>
+                <div>
+                  <strong>Контейнер іконки та монолітний wordmark</strong>
+                  Іконка: <code>480×480</code>, <code>rx=108</code> (22.5%), фон <code>#18181B</code>,
+                  рамка <code>#27272A</code>, свічення <code>dawnGlow</code> (<code>#F5C542</code>, 16%).
+                  У горизонтальному локапі слово <code>ДоСвітла</code> набирається суцільним кольором
+                  <code>#F4F4F5</code> (на темному) або <code>#18181B</code> (на світлому) без розбиття на два кольори.
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="subsection-title">Офіційні версії логотипу (файли у brandbook/assets/)</div>
+          <div class="grid-3">
+            <div class="logo-tile surface-dark">
+              <img src="./assets/logo-icon-dark.svg" width="84" height="84" alt="Основна іконка (темна)" />
+              <div class="logo-tile-caption">
+                <span>Основна іконка</span>
+                <span class="mono">logo-icon-dark.svg</span>
+              </div>
+            </div>
+
+            <div class="logo-tile surface-light">
+              <img src="./assets/logo-icon-light.svg" width="84" height="84" alt="Світла іконка" />
+              <div class="logo-tile-caption">
+                <span>Світла версія іконки</span>
+                <span class="mono">logo-icon-light.svg</span>
+              </div>
+            </div>
+
+            <div class="logo-tile surface-dark">
+              <img src="./assets/logo-mark-gold.svg" width="72" height="72" alt="Знак Dawn Gold" />
+              <div class="logo-tile-caption">
+                <span>Знак Dawn Gold</span>
+                <span class="mono">logo-mark-gold.svg</span>
+              </div>
+            </div>
+
+            <div class="logo-tile surface-dark">
+              <img src="./assets/logo-lockup-horizontal-dark.svg" width="214" height="60" alt="Горизонтальний локап темний" />
+              <div class="logo-tile-caption">
+                <span>Горизонтальний (Основний)</span>
+                <span class="mono">lockup-horizontal-dark</span>
+              </div>
+            </div>
+
+            <div class="logo-tile surface-light">
+              <img src="./assets/logo-lockup-horizontal-light.svg" width="214" height="60" alt="Горизонтальний локап світлий" />
+              <div class="logo-tile-caption">
+                <span>Горизонтальний (Світлий)</span>
+                <span class="mono">lockup-horizontal-light</span>
+              </div>
+            </div>
+
+            <div class="logo-tile surface-light">
+              <div style="display: flex; align-items: center; gap: 22px">
+                <img src="./assets/logo-mark-ink.svg" width="48" height="48" alt="Монохром чорний" />
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="16.5" x2="21" y2="16.5" stroke-width="1.8" />
+                    <line x1="7.5" y1="19.5" x2="16.5" y2="19.5" stroke-width="1.4" stroke-opacity="0.55" />
+                    <path d="M 7.5 16.5 A 4.5 4.5 0 0 1 16.5 16.5" stroke-width="1.8" />
+                    <line x1="12" y1="8.5" x2="12" y2="5.5" stroke-width="1.8" />
+                    <line x1="6.8" y1="10.8" x2="4.9" y2="8.9" stroke-width="1.8" />
+                    <line x1="17.2" y1="10.8" x2="19.1" y2="8.9" stroke-width="1.8" />
+                  </svg>
+                  <span class="mono" style="font-size: 9.5px; opacity: 0.65">16–24px Tray</span>
+                </div>
+              </div>
+              <div class="logo-tile-caption">
+                <span>Монохром + Tray 16px</span>
+                <span class="mono">logo-tray-template.svg</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="subsection-title">Охоронне поле та мінімальні розміри</div>
+          <div class="grid-3">
+            <div class="card">
+              <span class="principle-index">ОХОРОННЕ ПОЛЕ (CLEAR SPACE)</span>
+              <h3>Мінімум 1x навколо знаку</h3>
+              <p>
+                Модуль <code>x</code> дорівнює радіусу півкола сонця (<code>11/64</code> ширини знаку)
+                або половині висоти іконки у горизонтальному локапі. Жоден текст чи рамка не заходить у цю зону.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">МІНІМАЛЬНІ РОЗМІРИ</span>
+              <h3>Повна vs оптимізована версія</h3>
+              <p>
+                <strong>Іконка застосунку:</strong> від <code>28×28 px</code>.<br />
+                <strong>Горизонтальний локап:</strong> від <code>112 px</code> завширшки.<br />
+                <strong>Менше 24 px (Tray / Favicon):</strong> обов'язково використовуйте <code>logo-tray-template.svg</code> (3 промені).
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">ІНТЕГРАЦІЯ У ВЕБ-ВІДЖЕТ</span>
+              <h3>Делікатна атрибуція</h3>
+              <p>
+                У вбудованому веб-віджеті використовуйте лише монохромний знак <code>14–16 px</code>
+                (<code>currentColor</code> з прозорістю 70%), щоб не конкурувати з логотипом сайту-хоста.
+              </p>
+            </div>
+          </div>
+
+          <div class="subsection-title">Неприпустиме використання (Don'ts)</div>
+          <div class="grid-3">
+            <div class="dont-card">
+              <div class="dont-preview">
+                <img src="./assets/logo-icon-dark.svg" width="56" height="56" style="transform: scaleX(1.45)" alt="" />
+              </div>
+              <span>Не розтягуйте та не стискайте пропорції іконки чи знаку.</span>
+            </div>
+            <div class="dont-card">
+              <div class="dont-preview" style="background: #F5C542">
+                <img src="./assets/logo-mark-gold.svg" width="56" height="56" alt="" />
+              </div>
+              <span>Не розміщуйте золотий знак на світлому або жовтому фоні без контрасту.</span>
+            </div>
+            <div class="dont-card">
+              <div class="dont-preview">
+                <img src="./assets/logo-icon-dark.svg" width="56" height="56" style="transform: rotate(22deg)" alt="" />
+              </div>
+              <span>Не нахиляйте та не перевертайте знак — горизонт завжди строго рівний.</span>
+            </div>
+            <div class="dont-card">
+              <div class="dont-preview" style="background: linear-gradient(135deg, #ec4899, #6366f1)">
+                <img src="./assets/logo-mark-gold.svg" width="56" height="56" style="filter: drop-shadow(0 6px 8px #000)" alt="" />
+              </div>
+              <span>Не накладайте сторонні кислотні градієнти, обводки чи важкі тіні.</span>
+            </div>
+            <div class="dont-card">
+              <div class="dont-preview surface-dark">
+                <span style="font-family: Georgia, serif; font-style: italic; font-size: 22px; color: #F5C542">ДоСвітла</span>
+              </div>
+              <span>Не перенабирайте логотип засічковими, декоративними чи курсивними шрифтами.</span>
+            </div>
+            <div class="dont-card">
+              <div class="dont-preview">
+                <img src="./assets/logo-icon-dark.svg" width="56" height="56" style="border-radius: 50%; object-fit: cover; clip-path: circle(42%)" alt="" />
+              </div>
+              <span>Не обрізайте контейнер у коло настільки, щоб зрізати кути внутрішньої рамки (використовуйте чистий знак без підкладки).</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04. COLOR SYSTEM -->
+        <section class="section" id="colors">
+          <div class="section-header">
+            <span class="section-num">04</span>
+            <div>
+              <h2 class="section-title">Кольорова система</h2>
+              <p class="section-lead">
+                Палітра побудована навколо метафори <strong>«Ніч і Світанок»</strong>:
+                глибокий нейтральний обсидіан і теплий алебастр формують 80% простору,
+                а золото світанку <code>#F5C542</code> працює як делікатний, але безпомилковий акцент.
+                Натисніть на будь-який колір, щоб скопіювати HEX.
+              </p>
+            </div>
+          </div>
+
+          <!-- 80/15/5 Ratio -->
+          <div class="card" style="margin-bottom: 28px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+              <strong style="font-size: 14px">Правило балансу кольору: 80 / 15 / 5</strong>
+              <span class="mono" style="font-size: 11.5px; color: var(--ds-text-muted)">80% Поверхні · 15% Типографіка та лінії · 5% Dawn Gold / Статус</span>
+            </div>
+            <div class="ratio-bar" aria-hidden="true">
+              <div style="width: 40%; background: #18181B"></div>
+              <div style="width: 40%; background: #FAF9F6"></div>
+              <div style="width: 15%; background: #71717A"></div>
+              <div style="width: 5%; background: #F5C542"></div>
+            </div>
+            <p style="font-size: 13px; color: var(--ds-text-secondary); margin: 0">
+              Ніколи не заливайте весь екран віджета яскравим жовтим, зеленим чи червоним фоном.
+              Стан передається точною крапкою, тонкою смужкою, семантичним текстом і 24-годинною шкалою.
+            </p>
+          </div>
+
+          <div class="subsection-title">Основна брендова та нейтральна палітра</div>
+          <div class="grid-4">
+            <button type="button" class="swatch" data-copy="#F5C542">
+              <div class="swatch-color" style="background: #F5C542"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Dawn Gold</div>
+                <div class="swatch-hex">#F5C542 · 11.4:1 vs #18181B</div>
+                <div class="swatch-role">Основний акцент на темному, знак, маркер поточної години</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#A16B00">
+              <div class="swatch-color" style="background: #A16B00"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Dawn Amber Ink</div>
+                <div class="swatch-hex">#A16B00 · 4.7:1 vs #FAF9F6</div>
+                <div class="swatch-role">Акцентний текст та активні посилання у світлій темі (WCAG AA)</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#18181B">
+              <div class="swatch-color" style="background: #18181B"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Obsidian 900</div>
+                <div class="swatch-hex">#18181B · RGB 24,24,27</div>
+                <div class="swatch-role">Фон іконки, основна темна поверхня карток і темний текст</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#27272A">
+              <div class="swatch-color" style="background: #27272A"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Graphite 800</div>
+                <div class="swatch-hex">#27272A · RGB 39,39,42</div>
+                <div class="swatch-role">Рамки темної теми (як у контурі іконки), вторинні поверхні</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#FAF9F6">
+              <div class="swatch-color" style="background: #FAF9F6; border-bottom: 1px solid #E4E4E0"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Alabaster 50</div>
+                <div class="swatch-hex">#FAF9F6 · RGB 250,249,246</div>
+                <div class="swatch-role">Тепле світле полотно без сліпучої білизни; текст у темній темі</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#F4F4F5">
+              <div class="swatch-color" style="background: #F4F4F5; border-bottom: 1px solid #E4E4E0"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Zinc 100 (Wordmark)</div>
+                <div class="swatch-hex">#F4F4F5 · 16.4:1 vs #18181B</div>
+                <div class="swatch-role">Колір логотипу «ДоСвітла» та основного тексту у темній темі</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#71717A">
+              <div class="swatch-color" style="background: #71717A"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Zinc 500</div>
+                <div class="swatch-hex">#71717A · 4.8:1 vs #FAF9F6</div>
+                <div class="swatch-role">Вторинні підписи, часові мітки, іконки неактивних дій</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#A1A1AA">
+              <div class="swatch-color" style="background: #A1A1AA"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Zinc 400</div>
+                <div class="swatch-hex">#A1A1AA · 7.1:1 vs #18181B</div>
+                <div class="swatch-role">Вторинні підписи та шкала годин у темній темі</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="subsection-title">Семантична палітра станів (стримана, WCAG AA+)</div>
+          <div class="grid-4">
+            <button type="button" class="swatch" data-copy="#22C55E">
+              <div class="swatch-color" style="background: linear-gradient(90deg, #15803D 50%, #4ADE80 50%)"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Світло є</div>
+                <div class="swatch-hex">L: #15803D · D: #4ADE80</div>
+                <div class="swatch-role">Спокійний хвойний (світла) та м'який м'ятний (темна)</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#F43F5E">
+              <div class="swatch-color" style="background: linear-gradient(90deg, #BE123C 50%, #FB7185 50%)"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Світла немає</div>
+                <div class="swatch-hex">L: #BE123C · D: #FB7185</div>
+                <div class="swatch-role">Приглушений кармін і м'який корал — читабельний, не панічний</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#F5C542">
+              <div class="swatch-color" style="background: linear-gradient(90deg, #9A5B00 50%, #F5C542 50%)"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Аварія / Можливе</div>
+                <div class="swatch-hex">L: #9A5B00 · D: #F5C542</div>
+                <div class="swatch-role">Бурштиновий сигнал для екстрених відключень та невизначеності</div>
+              </div>
+            </button>
+            <button type="button" class="swatch" data-copy="#71717A">
+              <div class="swatch-color" style="background: linear-gradient(90deg, #52525B 50%, #A1A1AA 50%)"><span class="swatch-copy-hint">Копіювати</span></div>
+              <div class="swatch-body">
+                <div class="swatch-name">Офлайн / Кеш</div>
+                <div class="swatch-hex">L: #52525B · D: #A1A1AA</div>
+                <div class="swatch-role">Нейтральний графіт для кешованих даних без підключення</div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- 05. TYPOGRAPHY -->
+        <section class="section" id="typography">
+          <div class="section-header">
+            <span class="section-num">05</span>
+            <div>
+              <h2 class="section-title">Типографіка</h2>
+              <p class="section-lead">
+                Типографічна система побудована навколо фірмового шрифту логотипу — геометричного
+                гротеску <strong>Manrope</strong> (<code>SemiBold 600</code>, <code>-0.02em</code>),
+                доповненого <strong>JetBrains Mono</strong> для технічних даних і нативним системним
+                стеком для миттєвого рендерингу віджетів.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 28px">
+            <div class="card">
+              <span class="principle-index">BRAND &amp; WORDMARK</span>
+              <h3 style="font-size: 24px; margin-bottom: 4px; letter-spacing: -0.02em">Manrope</h3>
+              <p>
+                Основний шрифт логотипу «ДоСвітла» та брендових носіїв. Чиста українська кирилиця,
+                збалансовані напівзакриті форми та бездоганна читабельність у 400 / 500 / 600 / 700.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">NATIVE WIDGETS &amp; EMBED</span>
+              <h3 style="font-size: 24px; margin-bottom: 4px; font-family: var(--ds-font-widget)">System UI</h3>
+              <p>
+                SF Pro (macOS/iOS), Segoe UI (Windows), Roboto (Android). Нуль затримки завантаження
+                та нативна інтеграція в ОС і чужі сайти.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">TIMERS &amp; CODE</span>
+              <h3 class="mono" style="font-size: 22px; margin-bottom: 4px">JetBrains Mono</h3>
+              <p>
+                Для технічних маркерів, кодів вбудовування та підписів шкали. Для всіх таймерів
+                обов'язково <code>font-variant-numeric: tabular-nums</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="type-row">
+              <div class="type-meta">Display / Brand<br />48px · 600 · -0.04em</div>
+              <div style="font-size: 42px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05">До світла залишилось</div>
+            </div>
+            <div class="type-row">
+              <div class="type-meta">Widget Timer Hero<br />28–36px · 700 · tabular</div>
+              <div class="tabular" style="font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1">02:15 <span style="font-size: 14px; font-weight: 500; color: var(--ds-text-muted)">до 18:00</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-meta">Status Label<br />12px · 600 · +0.01em</div>
+              <div style="font-size: 12.5px; font-weight: 600; color: var(--ds-status-on)">● Світло є · Київ, вул. Рейтарська, 19</div>
+            </div>
+            <div class="type-row">
+              <div class="type-meta">Body / Notice<br />14px · 400 · 1.55</div>
+              <div style="font-size: 14px; color: var(--ds-text-secondary)">
+                Графік оновлюється автоматично у фоні. Якщо зв'язок зникне, віджет покаже останній збережений розклад.
+              </div>
+            </div>
+            <div class="type-row">
+              <div class="type-meta">Timeline Micro<br />9–10px · Mono · tabular</div>
+              <div class="mono tabular" style="font-size: 11px; letter-spacing: 0.12em; color: var(--ds-text-muted)">00 ··· 06 ··· 12 ··· 18 ··· 24 &nbsp;&nbsp;|&nbsp;&nbsp; ОНОВЛЕНО О 14:35</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06. ICONOGRAPHY & 24H TIMELINE -->
+        <section class="section" id="iconography">
+          <div class="section-header">
+            <span class="section-num">06</span>
+            <div>
+              <h2 class="section-title">Іконографія та 24-годинна шкала</h2>
+              <p class="section-lead">
+                Усі UI-іконки наслідують пластику логотипу: лінійна графіка на сітці 24×24,
+                товщина лінії <code>1.75px</code>, <code>stroke-linecap: round</code>, <code>stroke-linejoin: round</code>.
+                Фірмовий візуальний патерн інтерфейсу — 24-годинна ритмічна шкала.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin-bottom: 32px">
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="16.5" x2="21" y2="16.5" /><line x1="7.5" y1="19.5" x2="16.5" y2="19.5" stroke-opacity="0.55" /><path d="M7.5 16.5a4.5 4.5 0 0 1 9 0" /><line x1="12" y1="8.5" x2="12" y2="5.5" /><line x1="6.8" y1="10.8" x2="4.9" y2="8.9" /><line x1="17.2" y1="10.8" x2="19.1" y2="8.9" /></svg>
+              <span>ДоСвітла</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" /></svg>
+              <span>Світло є</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.41 6.75 13 2l-2.43 2.92" /><path d="M18.57 12.91 21 10h-5.34" /><path d="m8 8-5 6h9l-1 8 5-6" /><line x1="2" y1="2" x2="22" y2="22" /></svg>
+              <span>Вимкнення</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+              <span>Аварія</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg>
+              <span>Поверх вікон</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" /></svg>
+              <span>Оновити</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+              <span>Сповіщення</span>
+            </div>
+            <div class="icon-cell">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>
+              <span>Вбудувати</span>
+            </div>
+          </div>
+
+          <div class="subsection-title">Анатомія 24-годинної шкали (Signature Pattern)</div>
+          <div class="card">
+            <div style="max-width: 560px">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px">
+                <span style="font-size: 13px; font-weight: 600">Графік на добу · 24 слоти по 1 год</span>
+                <span class="mono" style="font-size: 11px; color: var(--ds-text-muted)">gap: 2px · radius: 2px · now: +3px + Dawn Gold dot</span>
+              </div>
+              <div id="anatomy-timeline" class="dw-timeline" style="height: 26px"></div>
+              <div class="dw-hours" style="font-size: 11px; margin-top: 6px; color: var(--ds-text-muted)">
+                <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; font-size: 12.5px; color: var(--ds-text-secondary)">
+                <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--ds-status-on-dot); margin-right: 6px; vertical-align: -1px"></span>Світло є</span>
+                <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--ds-status-off-dot); margin-right: 6px; vertical-align: -1px"></span>Відключення</span>
+                <span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--ds-status-emergency-dot); margin-right: 6px; vertical-align: -1px"></span>Можливе / Аварія</span>
+                <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #F5C542; margin-right: 6px; vertical-align: 0px"></span>Поточна година</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 07. GRID, RADII & SURFACES -->
+        <section class="section" id="layout">
+          <div class="section-header">
+            <span class="section-num">07</span>
+            <div>
+              <h2 class="section-title">Сітка, радіуси та поверхні</h2>
+              <p class="section-lead">
+                Базовий модуль — <strong>4 px</strong>. Замість важких тіней та складної багатошаровості
+                ДоСвітла використовує чіткі <code>1 px</code> hairline-рамки та продуману шкалу радіусів
+                заокруглення, синхронізовану з геометрією іконки.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom: 24px">
+            <div class="card">
+              <div style="width: 44px; height: 44px; border-radius: 2px; border: 1.5px solid var(--ds-accent-text); margin-bottom: 12px"></div>
+              <div class="mono" style="font-size: 12px">2px · slot</div>
+              <p style="margin-top: 4px">Сегменти 24-годинної шкали</p>
+            </div>
+            <div class="card">
+              <div style="width: 44px; height: 44px; border-radius: 6px; border: 1.5px solid var(--ds-accent-text); margin-bottom: 12px"></div>
+              <div class="mono" style="font-size: 12px">6px · xs</div>
+              <p style="margin-top: 4px">Кнопки в шапці віджета, бейджі часу</p>
+            </div>
+            <div class="card">
+              <div style="width: 44px; height: 44px; border-radius: 14px; border: 1.5px solid var(--ds-accent-text); margin-bottom: 12px"></div>
+              <div class="mono" style="font-size: 12px">14px · md</div>
+              <p style="margin-top: 4px">Десктоп-віджет, картки веб-віджета</p>
+            </div>
+            <div class="card">
+              <div style="width: 44px; height: 44px; border-radius: 24px; border: 1.5px solid var(--ds-accent-text); margin-bottom: 12px"></div>
+              <div class="mono" style="font-size: 12px">24px / 22.5%</div>
+              <p style="margin-top: 4px">iOS віджети, Android, squircle іконки</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <span class="principle-index">ФІРМОВА АКЦЕНТНА СМУЖКА (2.5PX)</span>
+              <h3>Лінія горизонту у верхній грані</h3>
+              <p>
+                Десктопний віджет та картки ДоСвітла можуть мати тонку верхню лінію <code>2.5px</code>
+                із м'яким переходом Dawn Gold (<code>#F5C542 → прозорість 25%</code>). Вона миттєво
+                ідентифікує бренд без потреби дублювати великий логотип у малому вікні.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">СВІЧЕННЯ DAWNGLOW</span>
+              <h3>Лише у фокусних точках</h3>
+              <p>
+                Радіальний градієнт <code>#F5C542</code> з прозорістю <code>12–18%</code> дозволений
+                лише на іконці застосунку, екрані першого запуску та промо-банерах. У щоденному
+                віджеті фон залишається чистим і спокійним.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 08. STATES & MOTION -->
+        <section class="section" id="states">
+          <div class="section-header">
+            <span class="section-num">08</span>
+            <div>
+              <h2 class="section-title">Система станів і мікроанімації</h2>
+              <p class="section-lead">
+                Кожна платформа підтримує рівно 4 канонічні стани. Анімації підпорядковані
+                філософії «тихого руху»: жодного пульсуючого миготіння, повна повага до
+                <code>prefers-reduced-motion</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom: 24px">
+            <div class="card">
+              <div style="font-size: 12px; font-weight: 600; color: var(--ds-status-on); margin-bottom: 8px">● Світло є</div>
+              <h3>Спокійний відлік</h3>
+              <p>Показуємо час до наступного вимкнення (<code>02:15</code>) або «До кінця доби без відключень».</p>
+            </div>
+            <div class="card">
+              <div style="font-size: 12px; font-weight: 600; color: var(--ds-status-off); margin-bottom: 8px">● Світла немає</div>
+              <h3>Фокус на поверненні</h3>
+              <p>Найбільший акцент на фразі «Орієнтовне ввімкнення о 21:00» та зворотному відліку до світла.</p>
+            </div>
+            <div class="card">
+              <div style="font-size: 12px; font-weight: 600; color: var(--ds-status-emergency); margin-bottom: 8px">● Аварія</div>
+              <h3>Чіткий контекст</h3>
+              <p>Делікатний бурштиновий блок із причиною відключення та орієнтовним часом відновлення, шкала — у статусі «невизначено».</p>
+            </div>
+            <div class="card">
+              <div style="font-size: 12px; font-weight: 600; color: var(--ds-status-offline); margin-bottom: 8px">○ Офлайн</div>
+              <h3>Чесний кеш</h3>
+              <p>Ніколи не показуємо порожній екран. Відображаємо останній кешований графік із точним часом оновлення.</p>
+            </div>
+          </div>
+
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Параметр руху</th>
+                <th>Значення</th>
+                <th>Застосування</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Крива (Easing)</strong></td>
+                <td class="mono">cubic-bezier(0.2, 0, 0, 1)</td>
+                <td>Усі переходи інтерфейсу, відкриття налаштувань, перемикання тем</td>
+              </tr>
+              <tr>
+                <td><strong>Швидкий відгук</strong></td>
+                <td class="mono">140ms</td>
+                <td>Hover/Active кнопок у шапці віджета, перемикання пілюль</td>
+              </tr>
+              <tr>
+                <td><strong>Зміна стану</strong></td>
+                <td class="mono">220ms</td>
+                <td>Перехід між станами світла, поява тостів та підказок на шкалі</td>
+              </tr>
+              <tr>
+                <td><strong>Оновлення даних</strong></td>
+                <td class="mono">1 оберт / 700ms</td>
+                <td>Обертання іконки ↻ під час ручного запиту оновлення</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 09. DESKTOP WIDGET -->
+        <section class="section" id="desktop">
+          <div class="section-header">
+            <span class="section-num">09</span>
+            <div>
+              <h2 class="section-title">Десктопний віджет (macOS &amp; Windows)</h2>
+              <p class="section-lead">
+                Компактне вікно <code>320×220 px</code> із режимом «Поверх усіх вікон», живим таймером у
+                Menu Bar / System Tray та нативними сповіщеннями за 30 і 10 хвилин. Перемикайте стани нижче,
+                щоб перевірити адаптацію у темній і світлій темах.
+              </p>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div style="font-size: 12.5px; font-weight: 600">Інтерактивний стан віджетів (Desktop &amp; Mobile):</div>
+            <div class="pill-group" role="group" aria-label="Стан живлення">
+              <button type="button" class="pill-btn active" data-state="on">Світло є</button>
+              <button type="button" class="pill-btn" data-state="off">Світла немає</button>
+              <button type="button" class="pill-btn" data-state="emergency">Аварія</button>
+              <button type="button" class="pill-btn" data-state="offline">Офлайн</button>
+            </div>
+          </div>
+
+          <div class="mockup-stage card-subtle">
+            <!-- Dark Desktop Widget -->
+            <div class="desktop-widget dw-dark" id="desktop-dark" aria-label="Десктопний віджет — темна тема"></div>
+            <!-- Light Desktop Widget -->
+            <div class="desktop-widget dw-light" id="desktop-light" aria-label="Десктопний віджет — світла тема"></div>
+          </div>
+
+          <div class="subsection-title">Menu Bar / System Tray та Push-сповіщення</div>
+          <div class="grid-2">
+            <div class="card" style="display: flex; flex-direction: column; gap: 14px; justify-content: center">
+              <span class="principle-index">MACOS MENU BAR / WINDOWS TRAY</span>
+              <div>
+                <div class="menubar-mock">
+                  <span style="opacity: 0.45">Wi-Fi</span>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 5px; background: rgba(245, 197, 66, 0.14); color: #F5C542; font-weight: 600" class="tabular">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="16.5" x2="21" y2="16.5" /><path d="M7.5 16.5a4.5 4.5 0 0 1 9 0" /><line x1="12" y1="8.5" x2="12" y2="5.5" /><line x1="6.8" y1="10.8" x2="4.9" y2="8.9" /><line x1="17.2" y1="10.8" x2="19.1" y2="8.9" /></svg>
+                    <span id="tray-timer">02:15</span>
+                  </span>
+                  <span style="opacity: 0.6" class="tabular">15:45</span>
+                </div>
+              </div>
+              <p>
+                У системній панелі використовується спрощена іконка <code>logo-tray-template.svg</code>
+                плюс компактний таймер <code>HH:MM</code>. Без зайвих слів і бейджів.
+              </p>
+            </div>
+
+            <div class="card" style="display: flex; flex-direction: column; gap: 14px; justify-content: center">
+              <span class="principle-index">НАТИВНЕ PUSH-СПОВІЩЕННЯ (ЗА 30 ТА 10 ХВ)</span>
+              <div class="notif-mock surface-dark">
+                <img src="./assets/logo-icon-dark.svg" width="36" height="36" alt="" style="flex-shrink: 0" />
+                <div style="min-width: 0; flex: 1">
+                  <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+                    <strong style="font-size: 12.5px; color: #FAF9F6">ДоСвітла · Вимкнення за 30 хв</strong>
+                    <span style="font-size: 10px; color: #A1A1AA">зараз</span>
+                  </div>
+                  <div style="font-size: 12px; color: #A1A1AA; margin-top: 2px; line-height: 1.35">
+                    О 18:00 за графіком · вул. Рейтарська, 19. Орієнтовне ввімкнення о 21:00.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. MOBILE APP & WIDGETS -->
+        <section class="section" id="mobile">
+          <div class="section-header">
+            <span class="section-num">10</span>
+            <div>
+              <h2 class="section-title">Мобільний застосунок та віджети (iOS &amp; Android)</h2>
+              <p class="section-lead">
+                Мобільні віджети спроєктовані для миттєвого зчитування на ходу та в темряві.
+                Спільна мова компонентів зберігає спадковість між робочим столом і смартфоном.
+              </p>
+            </div>
+          </div>
+
+          <div class="mockup-stage surface-dark" style="border-radius: 20px; padding: 40px 24px">
+            <div class="mobile-grid">
+              <!-- iOS Small 2x2 -->
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+                <div class="ios-small" id="ios-small-mock" style="background: #1F1F23; border: 1px solid #2D2D32; color: #FAF9F6"></div>
+                <span class="mono" style="font-size: 11px; color: #A1A1AA">iOS Small · 2×2</span>
+              </div>
+
+              <!-- iOS Medium 4x2 -->
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+                <div class="ios-medium" id="ios-medium-mock" style="background: #1F1F23; border: 1px solid #2D2D32; color: #FAF9F6"></div>
+                <span class="mono" style="font-size: 11px; color: #A1A1AA">iOS Medium · 4×2</span>
+              </div>
+
+              <!-- Dynamic Island + Android 4x1 -->
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+                  <div class="dynamic-island" id="dynamic-island-mock"></div>
+                  <span class="mono" style="font-size: 11px; color: #A1A1AA">iOS Live Activity · Dynamic Island</span>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+                  <div class="android-strip" id="android-strip-mock" style="background: #222226; border: 1px solid #2F2F35; color: #FAF9F6"></div>
+                  <span class="mono" style="font-size: 11px; color: #A1A1AA">Android 4×1 · Compact Strip</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 20px">
+            <div class="card">
+              <span class="principle-index">IOS / WIDGETKIT</span>
+              <h3>Сумісність із StandBy та Lock Screen</h3>
+              <p>
+                У режимі StandBy та на екрані блокування використовується монохромний контурний знак
+                <code>logo-tray-template.svg</code> і чистий таймер без фонової підкладки.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">ANDROID / MATERIAL YOU</span>
+              <h3>Повага до системної палітри</h3>
+              <p>
+                Фон віджета може адаптуватися до Dynamic Color (Material You), але крапка статусу
+                та 24-годинна шкала завжди зберігають фірмові семантичні кольори для безпомилкового зчитування.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">ЕРГОНОМІКА У ТЕМРЯВІ</span>
+              <h3>OLED-комфорт і 1 рука</h3>
+              <p>
+                Основні дії розташовані у нижній зоні екрана. Темна тема використовує <code>#111113 / #18181B</code>
+                і приглушений <code>#FAF9F6</code>, щоб зменшити навантаження на очі при вимкненому освітленні.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11. EMBEDDABLE WEB WIDGET -->
+        <section class="section" id="web-embed">
+          <div class="section-header">
+            <span class="section-num">11</span>
+            <div>
+              <h2 class="section-title">Веб-віджет для розміщення на будь-якому сайті</h2>
+              <p class="section-lead">
+                Ключовий принцип веб-віджета ДоСвітла — <strong>«ввічливий гість»</strong>.
+                Він інкапсульований у Shadow DOM (нульовий конфлікт CSS із сайтом-хостом),
+                адаптується до ширини контейнера через <code>@container</code> та гармонійно
+                інтегрується у медіа, кав'ярні, локальні бізнеси, ОСББ чи корпоративні портали.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Embed Sandbox -->
+          <div class="toolbar">
+            <div class="pill-group" role="group" aria-label="Формат веб-віджета">
+              <button type="button" class="pill-btn active" data-embed-variant="pill">Inline Badge</button>
+              <button type="button" class="pill-btn" data-embed-variant="bar">Compact Bar</button>
+              <button type="button" class="pill-btn" data-embed-variant="card">Mini Card</button>
+              <button type="button" class="pill-btn" data-embed-variant="floating">Floating Corner</button>
+            </div>
+
+            <div class="pill-group" role="group" aria-label="Сайт-хост">
+              <button type="button" class="pill-btn active" data-embed-host="editorial">Світлий сайт</button>
+              <button type="button" class="pill-btn" data-embed-host="dark-saas">Темний SaaS</button>
+              <button type="button" class="pill-btn" data-embed-host="coffee">Сайт кав'ярні</button>
+            </div>
+
+            <div class="pill-group" role="group" aria-label="Тема віджета">
+              <button type="button" class="pill-btn active" data-embed-theme="auto">Auto</button>
+              <button type="button" class="pill-btn" data-embed-theme="light">Light</button>
+              <button type="button" class="pill-btn" data-embed-theme="dark">Dark</button>
+              <button type="button" class="pill-btn" data-embed-theme="ghost">Ghost</button>
+            </div>
+          </div>
+
+          <div class="host-canvas" id="embed-host-canvas">
+            <div class="host-chrome" id="embed-host-chrome">
+              <span class="chrome-dot"></span>
+              <span class="chrome-dot"></span>
+              <span class="chrome-dot"></span>
+              <span id="embed-host-url" style="margin-left: 8px; opacity: 0.7">kyiv-coffee.ua</span>
+            </div>
+            <div class="host-body" id="embed-host-body"></div>
+          </div>
+
+          <div class="code-block">
+            <button type="button" class="copy-code-btn" id="copy-embed-btn">Копіювати код</button>
+            <pre id="embed-code-snippet" style="margin: 0"></pre>
+          </div>
+
+          <div class="subsection-title">Архітектурні вимоги до Embed-віджета</div>
+          <div class="grid-3">
+            <div class="card">
+              <span class="principle-index">SHADOW DOM + CSS VARIABLES</span>
+              <h3>Ізоляція та кастомізація</h3>
+              <p>
+                Усі внутрішні стилі живуть у Shadow DOM із приватними фолбеками
+                <code>--_ds-bg: var(--ds-bg, ...)</code>. Власник сайту може задати
+                <code>--ds-radius</code>, <code>--ds-font</code> або <code>::part(container)</code>
+                без ламання верстки.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">CONTAINER QUERIES</span>
+              <h3>Адаптація до будь-якого блоку</h3>
+              <p>
+                Хост-елемент має <code>display: block; container-type: inline-size;</code>.
+                Якщо ширина менша за <code>240px</code>, 24-годинна шкала автоматично стискається
+                у компактний індикатор, зберігаючи чистоту.
+              </p>
+            </div>
+            <div class="card">
+              <span class="principle-index">ДЕЛІКАТНИЙ БРЕНДИНГ</span>
+              <h3>Впізнаваність без реклами</h3>
+              <p>
+                Атрибуція <code>ДоСвітла</code> — лише мікро-знак <code>12px</code> і посилання
+                при наведенні або в нижньому кутку <code>10px</code>. Вага бандла: <strong>&lt; 8 KB gzip</strong>,
+                нуль сторонніх трекерів.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12. APPLICATIONS & ASSETS -->
+        <section class="section" id="applications">
+          <div class="section-header">
+            <span class="section-num">12</span>
+            <div>
+              <h2 class="section-title">Носії бренду та готовий пакет файлів</h2>
+              <p class="section-lead">
+                Єдина візуальна мова для GitHub, App Store, Google Play, лендінгу та соцмереж.
+                Усі векторні вихідники та дизайн-токени вже збережені у папці <code>brandbook/</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="subsection-title">Зразок OpenGraph / GitHub Social Preview (1200×630)</div>
+          <div class="og-preview">
+            <div style="display: flex; align-items: center; justify-content: space-between; position: relative">
+              <div style="display: flex; align-items: center; gap: 14px">
+                <img src="./assets/logo-lockup-horizontal-dark.svg" width="192" height="54" alt="ДоСвітла" />
+              </div>
+              <span class="mono" style="font-size: 12px; color: #A1A1AA; border: 1px solid #27272A; padding: 5px 12px; border-radius: 999px">dosvitla.app</span>
+            </div>
+
+            <div style="position: relative; max-width: 620px">
+              <div style="font-size: clamp(26px, 3.6vw, 42px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12">
+                Стан світла за один погляд.<br />
+                <span style="color: #A1A1AA">Десктоп · Мобільний · Веб-віджет</span>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; position: relative">
+              <div style="display: flex; gap: 3px; width: 280px" id="og-timeline"></div>
+              <span class="mono" style="font-size: 11.5px; color: #71717A">МІНІМАЛІСТИЧНИЙ ВІДЖЕТ ГРАФІКІВ СВІТЛА</span>
+            </div>
+          </div>
+
+          <div class="subsection-title">Структура пакета брендбуку у репозиторії</div>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Файл</th>
+                <th>Призначення</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">brandbook/index.html</td>
+                <td>Інтерактивний візуальний брендбук із живими мокапами та експортом у PDF</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/BRANDBOOK.md</td>
+                <td>Повна текстова специфікація для GitHub, Notion та розробників</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/assets/logo-icon-dark.svg</td>
+                <td>Основна іконка застосунку (macOS, Windows, iOS, Android)</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/assets/logo-icon-light.svg</td>
+                <td>Альтернативна іконка для світлих поверхонь і документів</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/assets/logo-mark-{gold,ink,white}.svg</td>
+                <td>Окремий знак світанку в трьох офіційних монохромних версіях</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/assets/logo-lockup-{horizontal-dark,horizontal-light,horizontal-mono,stacked}.svg</td>
+                <td>Офіційний відкритий горизонтальний локап (<code>Manrope 600</code>) та вертикальна версія</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/assets/logo-tray-template.svg</td>
+                <td>Спрощений 16–24px знак (3 промені) для Menu Bar, System Tray, Favicon, Lock Screen</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/tokens/tokens.css</td>
+                <td>Готові CSS-токени зі світлою/темною темою (<code>light-dark()</code> + fallback)</td>
+              </tr>
+              <tr>
+                <td class="mono">brandbook/tokens/tokens.json</td>
+                <td>W3C Design Tokens для імпорту у Figma, SwiftUI, Jetpack Compose, Tailwind</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      // -----------------------------------------------------------------------
+      // 1. Color Scheme Toggle (Modern Web Guidance pattern via <meta>)
+      // -----------------------------------------------------------------------
+      const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      const schemeButtons = document.querySelectorAll('.scheme-btn');
+
+      function applyScheme(mode) {
+        if (mode === 'light' || mode === 'dark') {
+          schemeMeta.content = mode;
+          try {
+            localStorage.setItem('dosvitla-brandbook-scheme', mode);
+          } catch (_) {}
+        } else {
+          schemeMeta.content = 'light dark';
+          try {
+            localStorage.removeItem('dosvitla-brandbook-scheme');
+          } catch (_) {}
+        }
+        schemeButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.scheme === mode));
+        });
+      }
+
+      const initialScheme = (() => {
+        try {
+          return localStorage.getItem('dosvitla-brandbook-scheme') || 'system';
+        } catch (_) {
+          return 'system';
+        }
+      })();
+      applyScheme(initialScheme);
+
+      schemeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => applyScheme(btn.dataset.scheme));
+      });
+
+      // -----------------------------------------------------------------------
+      // 2. Toast helper & Click-to-Copy Swatches
+      // -----------------------------------------------------------------------
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      document.querySelectorAll('.swatch[data-copy]').forEach((el) => {
+        el.addEventListener('click', async () => {
+          const val = el.dataset.copy;
+          try {
+            await navigator.clipboard.writeText(val);
+            showToast(`Скопійовано ${val}`);
+          } catch (_) {
+            showToast(val);
+          }
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // 3. Canonical Schedule Data & Timeline Renderer
+      // -----------------------------------------------------------------------
+      const SAMPLE_SLOTS = [
+        'on', 'on', 'on', 'on', 'on', 'on',
+        'off', 'off', 'off', 'on', 'on', 'on',
+        'on', 'on', 'on', 'on', 'on', 'on',
+        'off', 'off', 'off', 'on', 'on', 'on',
+      ];
+      const CURRENT_HOUR = 15;
+
+      function slotColor(slot, isDark) {
+        if (slot === 'on') return isDark ? '#22C55E' : '#16A34A';
+        if (slot === 'off') return isDark ? '#F43F5E' : '#E11D48';
+        return isDark ? '#F5C542' : '#D97706';
+      }
+
+      function renderTimelineHTML(stateKey, isDark) {
+        return SAMPLE_SLOTS.map((s, h) => {
+          const eff = stateKey === 'emergency' ? 'maybe' : s;
+          const isNow = h === CURRENT_HOUR;
+          const bg = slotColor(eff, isDark);
+          return `
+            <div class="dw-slot-wrap">
+              ${isNow ? '<span class="dw-dot-now"></span>' : ''}
+              <div class="dw-slot ${isNow ? 'current' : ''}" style="background:${bg}; ${stateKey === 'offline' ? 'opacity:0.45;' : ''}"></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Anatomy Timeline & OG Timeline
+      document.getElementById('anatomy-timeline').innerHTML = renderTimelineHTML('on', true);
+      document.getElementById('og-timeline').innerHTML = SAMPLE_SLOTS.map((s, h) => {
+        const bg = slotColor(s, true);
+        const isNow = h === CURRENT_HOUR;
+        return `<span style="flex:1;height:${isNow ? 12 : 8}px;border-radius:2px;background:${bg};align-self:end;${isNow ? 'box-shadow:0 0 0 1px #F5C542' : 'opacity:0.85'}"></span>`;
+      }).join('');
+
+      // -----------------------------------------------------------------------
+      // 4. Interactive State Models for Desktop & Mobile Mockups
+      // -----------------------------------------------------------------------
+      const STATES = {
+        on: {
+          label: 'Світло є',
+          short: 'Світло є',
+          sub: 'Вимкнення через',
+          timer: '02:15',
+          target: 'о 18:00',
+          tray: '02:15',
+          colorDark: '#4ADE80',
+          colorLight: '#15803D',
+          dotDark: '#22C55E',
+          dotLight: '#16A34A',
+          updated: 'Оновлено о 15:40',
+        },
+        off: {
+          label: 'Світла немає',
+          short: 'Без світла',
+          sub: 'До світла',
+          timer: '01:40',
+          target: 'орієнтовно о 21:00',
+          tray: '01:40',
+          colorDark: '#FB7185',
+          colorLight: '#BE123C',
+          dotDark: '#F43F5E',
+          dotLight: '#E11D48',
+          updated: 'Оновлено о 19:15',
+        },
+        emergency: {
+          label: 'Екстрені відключення',
+          short: 'Аварія',
+          sub: 'Графіки тимчасово не діють',
+          timer: '~20:30',
+          target: 'Відновлення орієнтовно',
+          tray: 'Аварія',
+          colorDark: '#F5C542',
+          colorLight: '#9A5B00',
+          dotDark: '#F5C542',
+          dotLight: '#D97706',
+          updated: 'Аварійний режим · 15:42',
+        },
+        offline: {
+          label: 'Офлайн · Кеш',
+          short: 'Офлайн',
+          sub: 'За збереженим графіком',
+          timer: '02:15',
+          target: 'дані за 14:20',
+          tray: 'Офлайн',
+          colorDark: '#A1A1AA',
+          colorLight: '#52525B',
+          dotDark: '#71717A',
+          dotLight: '#71717A',
+          updated: 'Немає зв’язку · Кеш 14:20',
+        },
+      };
+
+      const LOGO_MINI_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="16.5" x2="21" y2="16.5"/><line x1="7.5" y1="19.5" x2="16.5" y2="19.5" stroke-opacity="0.5"/><path d="M7.5 16.5a4.5 4.5 0 0 1 9 0"/><line x1="12" y1="8.5" x2="12" y2="5.5"/><line x1="6.8" y1="10.8" x2="4.9" y2="8.9"/><line x1="17.2" y1="10.8" x2="19.1" y2="8.9"/></svg>`;
+
+      function buildDesktopWidget(stateKey, isDark) {
+        const s = STATES[stateKey];
+        const statusColor = isDark ? s.colorDark : s.colorLight;
+        const dotColor = isDark ? s.dotDark : s.dotLight;
+        const cardBg = isDark ? '#222226' : '#FFFFFF';
+        const borderCol = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.10)';
+
+        const mainBlock =
+          stateKey === 'emergency'
+            ? `<div style="border-radius:10px;padding:9px 11px;border:1px solid ${isDark ? 'rgba(245,197,66,0.34)' : 'rgba(217,119,6,0.35)'};background:${isDark ? 'rgba(245,197,66,0.11)' : 'rgba(245,197,66,0.18)'}">
+                 <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:${statusColor}">
+                   <span style="width:7px;height:7px;border-radius:50%;background:${dotColor}"></span>
+                   <span>${s.label}</span>
+                 </div>
+                 <div style="font-size:11.5px;margin-top:4px;line-height:1.3">${s.sub}. Аварійні роботи в мережі.</div>
+                 <div class="tabular" style="font-size:10.5px;font-weight:600;margin-top:4px;color:${statusColor}">${s.target} о ${s.timer}</div>
+               </div>`
+            : `<div>
+                 <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:${statusColor}">
+                   <span style="width:7px;height:7px;border-radius:50%;background:${dotColor}"></span>
+                   <span>${s.label}</span>
+                 </div>
+                 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px">
+                   <div>
+                     <div style="font-size:10.5px;color:var(--w-muted)">${s.sub}</div>
+                     <div class="tabular" style="font-size:30px;font-weight:700;line-height:1.05;letter-spacing:-0.03em;margin-top:2px;${stateKey === 'off' ? `color:${statusColor}` : ''}">${s.timer}</div>
+                   </div>
+                   <span class="tabular" style="font-size:11px;font-weight:500;padding:3px 7px;border-radius:6px;background:${cardBg};border:1px solid ${borderCol}">${s.target}</span>
+                 </div>
+               </div>`;
+
+        return `
+          <div class="dw-strip"></div>
+          <div class="dw-header">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0">
+              <span style="color:${isDark ? '#F5C542' : '#C68A04'};display:inline-flex">${LOGO_MINI_SVG}</span>
+              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">вул. Рейтарська, 19</span>
+            </div>
+            <div style="display:flex;gap:8px;color:var(--w-muted);font-size:11px">
+              <span>↻</span><span>📌</span><span>⚙</span><span>–</span>
+            </div>
+          </div>
+          <div class="dw-body">
+            ${mainBlock}
+            <div>
+              <div class="dw-timeline">${renderTimelineHTML(stateKey, isDark)}</div>
+              <div class="dw-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+            </div>
+            <div class="dw-footer">
+              <span>${s.updated}</span>
+              <span style="opacity:0.7">ДоСвітла</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMobileWidgets(stateKey) {
+        const s = STATES[stateKey];
+
+        // iOS Small
+        document.getElementById('ios-small-mock').innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="color:#F5C542;display:inline-flex">${LOGO_MINI_SVG}</span>
+            <span style="width:8px;height:8px;border-radius:50%;background:${s.dotDark}"></span>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:${s.colorDark}">${s.short}</div>
+            <div class="tabular" style="font-size:32px;font-weight:700;letter-spacing:-0.03em;line-height:1.05;margin-top:2px">${s.timer}</div>
+            <div style="font-size:10.5px;color:#A1A1AA;margin-top:3px">${s.target}</div>
+          </div>
+          <div style="font-size:10px;color:#71717A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Рейтарська, 19</div>
+        `;
+
+        // iOS Medium
+        document.getElementById('ios-medium-mock').innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:${s.colorDark}">
+              <span style="width:7px;height:7px;border-radius:50%;background:${s.dotDark}"></span>
+              <span>${s.label}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#A1A1AA">
+              <span>Рейтарська, 19</span>
+              <span style="color:#F5C542;display:inline-flex">${LOGO_MINI_SVG}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span class="tabular" style="font-size:30px;font-weight:700;letter-spacing:-0.03em;line-height:1">${s.timer}</span>
+              <span style="font-size:11.5px;color:#A1A1AA">${s.sub}</span>
+            </div>
+            <span class="tabular" style="font-size:11px;color:#FAF9F6;background:#2A2A30;padding:3px 8px;border-radius:6px">${s.target}</span>
+          </div>
+          <div>
+            <div class="dw-timeline">${renderTimelineHTML(stateKey, true)}</div>
+            <div class="dw-hours" style="color:#8B8B94"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          </div>
+        `;
+
+        // Dynamic Island
+        document.getElementById('dynamic-island-mock').innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="color:#F5C542;display:inline-flex">${LOGO_MINI_SVG}</span>
+            <span style="font-size:12px;font-weight:500">${s.short}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px">
+            <span style="width:7px;height:7px;border-radius:50%;background:${s.dotDark}"></span>
+            <span class="tabular" style="font-size:13px;font-weight:700;color:${s.colorDark}">${s.timer}</span>
+          </div>
+        `;
+
+        // Android 4x1
+        document.getElementById('android-strip-mock').innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <img src="./assets/logo-icon-dark.svg" width="32" height="32" alt="" />
+            <div style="min-width:0">
+              <div style="font-size:12px;font-weight:600;color:${s.colorDark}">${s.label}</div>
+              <div style="font-size:11px;color:#A1A1AA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.sub} · ${s.target}</div>
+            </div>
+          </div>
+          <div class="tabular" style="font-size:20px;font-weight:700;letter-spacing:-0.02em;flex-shrink:0">${s.timer}</div>
+        `;
+      }
+
+      let currentPowerState = 'on';
+      function renderAllPowerMockups(stateKey) {
+        currentPowerState = stateKey;
+        document.getElementById('desktop-dark').innerHTML = buildDesktopWidget(stateKey, true);
+        document.getElementById('desktop-light').innerHTML = buildDesktopWidget(stateKey, false);
+        document.getElementById('tray-timer').textContent = STATES[stateKey].tray;
+        renderMobileWidgets(stateKey);
+        renderEmbedSandbox();
+      }
+
+      document.querySelectorAll('[data-state]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-state]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderAllPowerMockups(btn.dataset.state);
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // 5. Interactive Embeddable Web Widget Sandbox
+      // -----------------------------------------------------------------------
+      let embedVariant = 'pill';
+      let embedHost = 'editorial';
+      let embedTheme = 'auto';
+
+      const HOSTS = {
+        editorial: {
+          url: 'kyiv-media.ua/news',
+          bg: '#FFFFFF',
+          fg: '#18181B',
+          muted: '#71717A',
+          isDark: false,
+          brand: 'КИЇВ.МЕДІА',
+          heading: 'Міські новини та щоденний дайджест столиці',
+          body: 'Редакція працює у звичному режимі. Статус електропостачання нашої студії оновлюється автоматично.',
+        },
+        'dark-saas': {
+          url: 'app.workspace.io/dashboard',
+          bg: '#0F1115',
+          fg: '#F4F4F5',
+          muted: '#94A3B8',
+          isDark: true,
+          brand: 'WORKSPACE OS',
+          heading: 'Командний простір · Офіс Київ',
+          body: 'Плануйте дзвінки команди з урахуванням графіка електроенергії в реальному часі.',
+        },
+        coffee: {
+          url: 'svitanok.coffee',
+          bg: '#F4EFE6',
+          fg: '#2B2118',
+          muted: '#7A6A58',
+          isDark: false,
+          brand: 'SVITANOK ROASTERY',
+          heading: 'Кав’ярня на Рейтарській · Працюємо щодня 08:00–21:00',
+          body: 'Є генератор, швидкий Wi-Fi та фільтр-кава. Актуальний статус світла в закладі:',
+        },
+      };
+
+      function resolveEmbedIsDark(hostObj) {
+        if (embedTheme === 'dark') return true;
+        if (embedTheme === 'light') return false;
+        return hostObj.isDark;
+      }
+
+      function buildEmbedWidgetHTML(hostObj) {
+        const s = STATES[currentPowerState];
+        const isDark = resolveEmbedIsDark(hostObj);
+        const isGhost = embedTheme === 'ghost';
+
+        const bg = isGhost
+          ? 'transparent'
+          : isDark
+            ? '#18181B'
+            : '#FFFFFF';
+        const fg = isGhost ? hostObj.fg : isDark ? '#FAF9F6' : '#18181B';
+        const muted = isGhost ? hostObj.muted : isDark ? '#A1A1AA' : '#71717A';
+        const border = isGhost
+          ? `1px solid color-mix(in srgb, ${hostObj.fg} 18%, transparent)`
+          : isDark
+            ? '1px solid #27272A'
+            : '1px solid rgba(24,24,27,0.12)';
+        const statusColor = isDark ? s.colorDark : s.colorLight;
+        const dotColor = isDark ? s.dotDark : s.dotLight;
+        const accentIcon = isDark ? '#F5C542' : '#C68A04';
+
+        if (embedVariant === 'pill') {
+          return `
+            <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:${bg};color:${fg};border:${border};font-family:var(--ds-font-widget);font-size:12.5px;box-shadow:${isGhost ? 'none' : '0 2px 10px rgba(0,0,0,0.06)'}">
+              <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};flex-shrink:0"></span>
+              <strong style="font-weight:600;color:${statusColor}">${s.short}</strong>
+              <span style="opacity:0.35">·</span>
+              <span class="tabular" style="font-weight:600">${s.timer}</span>
+              <span style="color:${muted};font-size:11.5px">${s.target}</span>
+              <span style="color:${accentIcon};display:inline-flex;margin-left:2px;opacity:0.85" title="ДоСвітла">${LOGO_MINI_SVG}</span>
+            </div>
+          `;
+        }
+
+        if (embedVariant === 'bar') {
+          return `
+            <div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:10px 16px;border-radius:12px;background:${bg};color:${fg};border:${border};font-family:var(--ds-font-widget)">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="color:${accentIcon};display:inline-flex">${LOGO_MINI_SVG}</span>
+                <span style="width:7px;height:7px;border-radius:50%;background:${dotColor}"></span>
+                <strong style="font-size:13px;color:${statusColor}">${s.label}</strong>
+                <span style="font-size:12.5px;color:${muted}">${s.sub} <strong class="tabular" style="color:${fg}">${s.timer}</strong> (${s.target})</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(24,4px);gap:1.5px;align-items:end;height:14px">
+                  ${SAMPLE_SLOTS.map((sl, h) => `<span style="width:4px;height:${h === CURRENT_HOUR ? 11 : 7}px;border-radius:1.5px;background:${slotColor(currentPowerState === 'emergency' ? 'maybe' : sl, isDark)}"></span>`).join('')}
+                </div>
+                <span style="font-size:10.5px;color:${muted}">ДоСвітла</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (embedVariant === 'card') {
+          return `
+            <div style="width:280px;border-radius:14px;overflow:hidden;background:${bg};color:${fg};border:${border};font-family:var(--ds-font-widget);box-shadow:${isGhost ? 'none' : '0 10px 28px rgba(0,0,0,0.12)'}">
+              <div style="height:2.5px;background:linear-gradient(90deg,#F5C542,rgba(245,197,66,0.2))"></div>
+              <div style="padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                  <span style="font-size:11.5px;font-weight:600;color:${statusColor};display:inline-flex;align-items:center;gap:6px">
+                    <span style="width:7px;height:7px;border-radius:50%;background:${dotColor}"></span>${s.label}
+                  </span>
+                  <span style="color:${accentIcon};display:inline-flex">${LOGO_MINI_SVG}</span>
+                </div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
+                  <span class="tabular" style="font-size:28px;font-weight:700;letter-spacing:-0.03em;line-height:1">${s.timer}</span>
+                  <span style="font-size:11px;color:${muted}">${s.target}</span>
+                </div>
+                <div class="dw-timeline" style="--w-muted:${muted}">${renderTimelineHTML(currentPowerState, isDark)}</div>
+                <div class="dw-hours" style="color:${muted}"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+                <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:${border};font-size:10px;color:${muted}">
+                  <span>Рейтарська, 19</span>
+                  <span>ДоСвітла</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // floating
+        return `
+          <div style="align-self:flex-end;margin-top:20px;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:${bg};color:${fg};border:${border};font-family:var(--ds-font-widget);box-shadow:0 12px 32px rgba(0,0,0,0.2)">
+            <span style="width:30px;height:30px;border-radius:9px;background:#18181B;border:1px solid #27272A;display:grid;place-items:center;color:#F5C542">${LOGO_MINI_SVG}</span>
+            <div>
+              <div style="font-size:11.5px;font-weight:600;color:${statusColor};line-height:1.15">● ${s.label}</div>
+              <div class="tabular" style="font-size:12px;color:${muted};margin-top:2px">${s.sub} <strong style="color:${fg}">${s.timer}</strong></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderEmbedSandbox() {
+        const hostObj = HOSTS[embedHost];
+        const canvas = document.getElementById('embed-host-canvas');
+        const chrome = document.getElementById('embed-host-chrome');
+        const body = document.getElementById('embed-host-body');
+        document.getElementById('embed-host-url').textContent = hostObj.url;
+
+        canvas.style.background = hostObj.bg;
+        canvas.style.color = hostObj.fg;
+        chrome.style.color = hostObj.muted;
+
+        const widgetHTML = buildEmbedWidgetHTML(hostObj);
+
+        if (embedVariant === 'pill') {
+          body.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-bottom:18px;border-bottom:1px solid color-mix(in srgb, ${hostObj.fg} 12%, transparent)">
+              <strong style="font-size:13px;letter-spacing:0.08em">${hostObj.brand}</strong>
+              ${widgetHTML}
+            </div>
+            <div style="margin-top:24px;max-width:540px">
+              <div style="font-size:22px;font-weight:600;letter-spacing:-0.025em;line-height:1.25">${hostObj.heading}</div>
+              <p style="font-size:14px;color:${hostObj.muted};margin:10px 0 0">${hostObj.body}</p>
+            </div>
+          `;
+        } else if (embedVariant === 'bar') {
+          body.innerHTML = `
+            <div style="margin-bottom:18px">
+              <strong style="font-size:12px;letter-spacing:0.08em;color:${hostObj.muted}">${hostObj.brand}</strong>
+              <div style="font-size:22px;font-weight:600;letter-spacing:-0.025em;margin-top:6px">${hostObj.heading}</div>
+            </div>
+            ${widgetHTML}
+          `;
+        } else if (embedVariant === 'card') {
+          body.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;justify-content:space-between">
+              <div style="flex:1;min-width:220px">
+                <strong style="font-size:12px;letter-spacing:0.08em;color:${hostObj.muted}">${hostObj.brand}</strong>
+                <div style="font-size:22px;font-weight:600;letter-spacing:-0.025em;margin-top:8px;line-height:1.25">${hostObj.heading}</div>
+                <p style="font-size:14px;color:${hostObj.muted};margin:10px 0 0">${hostObj.body}</p>
+              </div>
+              ${widgetHTML}
+            </div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div>
+              <strong style="font-size:12px;letter-spacing:0.08em;color:${hostObj.muted}">${hostObj.brand}</strong>
+              <div style="font-size:22px;font-weight:600;letter-spacing:-0.025em;margin-top:8px;max-width:520px;line-height:1.25">${hostObj.heading}</div>
+              <p style="font-size:14px;color:${hostObj.muted};margin:10px 0 0;max-width:520px">${hostObj.body}</p>
+            </div>
+            ${widgetHTML}
+          `;
+        }
+
+        const snippet = `<script src="https://cdn.dosvitla.app/widget.js" defer><\/script>\n\n<dosvitla-widget\n  region="kyiv"\n  address="вул. Рейтарська, 19"\n  variant="${embedVariant}"\n  theme="${embedTheme}"\n  lang="uk"\n></dosvitla-widget>`;
+        document.getElementById('embed-code-snippet').textContent = snippet;
+      }
+
+      document.querySelectorAll('[data-embed-variant]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-embed-variant]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          embedVariant = btn.dataset.embedVariant;
+          renderEmbedSandbox();
+        });
+      });
+
+      document.querySelectorAll('[data-embed-host]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-embed-host]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          embedHost = btn.dataset.embedHost;
+          renderEmbedSandbox();
+        });
+      });
+
+      document.querySelectorAll('[data-embed-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-embed-theme]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          embedTheme = btn.dataset.embedTheme;
+          renderEmbedSandbox();
+        });
+      });
+
+      document.getElementById('copy-embed-btn').addEventListener('click', async () => {
+        const text = document.getElementById('embed-code-snippet').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Код вбудовування скопійовано');
+        } catch (_) {
+          showToast('Виділіть і скопіюйте код вручну');
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // 6. Scrollspy for Sidebar Navigation
+      // -----------------------------------------------------------------------
+      const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+      const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              navLinks.forEach((link) => {
+                link.classList.toggle('active', link.getAttribute('href') === id);
+              });
+            }
+          });
+        },
+        { rootMargin: '-18% 0px -70% 0px', threshold: 0 }
+      );
+      sections.forEach((sec) => observer.observe(sec));
+
+      // Initial render
+      renderAllPowerMockups('on');
+    </script>
+  </body>
+</html>

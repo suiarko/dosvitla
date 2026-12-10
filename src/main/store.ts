@@ -5,12 +5,21 @@ import type {
   MockScenario,
   ProviderMode,
   ScheduleSnapshot,
+  ThemeMode,
   UpdateMode,
 } from '../shared/types';
+
+export interface WindowPosition {
+  x: number;
+  y: number;
+}
 
 interface PersistedSchema {
   address: AddressConfig | null;
   alwaysOnTop: boolean;
+  themeMode: ThemeMode;
+  snapEnabled: boolean;
+  windowPosition: WindowPosition | null;
   providerMode: ProviderMode;
   mockScenario: MockScenario;
   updateMode: UpdateMode;
@@ -28,6 +37,9 @@ function getStore(): Store<PersistedSchema> {
       defaults: {
         address: null,
         alwaysOnTop: true,
+        themeMode: 'system',
+        snapEnabled: true,
+        windowPosition: null,
         providerMode: app.isPackaged ? 'dtek' : 'mock',
         mockScenario: 'power_on',
         updateMode: 'auto',
@@ -52,6 +64,27 @@ export const appStore = {
   },
   setAlwaysOnTop(value: boolean): void {
     getStore().set('alwaysOnTop', value);
+  },
+
+  getThemeMode(): ThemeMode {
+    return getStore().get('themeMode');
+  },
+  setThemeMode(mode: ThemeMode): void {
+    getStore().set('themeMode', mode);
+  },
+
+  getSnapEnabled(): boolean {
+    return getStore().get('snapEnabled');
+  },
+  setSnapEnabled(enabled: boolean): void {
+    getStore().set('snapEnabled', enabled);
+  },
+
+  getWindowPosition(): WindowPosition | null {
+    return getStore().get('windowPosition');
+  },
+  setWindowPosition(pos: WindowPosition): void {
+    getStore().set('windowPosition', pos);
   },
 
   getProviderMode(): ProviderMode {
