@@ -54,18 +54,23 @@ export function WidgetView({
 
   const isEmergencyRegime = status?.scheduleType === 'emergency';
 
+  const isMac = state.dimensions.platform === 'mac';
+
   return (
     <div
       className="widget-shell"
+      data-platform={state.dimensions.platform}
       style={{ borderRadius: `${state.dimensions.cornerRadius}px` }}
     >
-      {/* Signature 2.5px ДоСвітла Dawn Horizon Strip */}
-      <div className="ds-accent-strip shrink-0" aria-hidden="true" />
+      {/* Top accent strip on Windows; macOS uses soft native glass ambient glow */}
+      {!isMac && <div className="ds-accent-strip shrink-0" aria-hidden="true" />}
 
       {/* Compact Draggable Top Bar */}
       <header
-        className="drag-region h-[26px] px-3.5 flex items-center justify-between border-b shrink-0 gap-1.5"
-        style={{ borderColor: 'var(--border-color)' }}
+        className={`drag-region px-4 flex items-center justify-between shrink-0 gap-1.5 ${
+          isMac ? 'h-[30px] pt-1' : 'h-[26px] border-b'
+        }`}
+        style={!isMac ? { borderColor: 'var(--border-color)' } : undefined}
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span
@@ -91,7 +96,7 @@ export function WidgetView({
                   ? 'Діють аварійні або екстрені відключення — графіки тимчасово не діють'
                   : 'Діють стандартні стабілізаційні графіки відключень'
               }
-              className="px-1.5 h-[18px] inline-flex items-center rounded-[5px] text-[9px] font-semibold tracking-tight border"
+              className="px-1.5 h-[18px] inline-flex items-center rounded-full text-[9px] font-semibold tracking-tight border"
               style={
                 isEmergencyRegime
                   ? {
@@ -110,54 +115,56 @@ export function WidgetView({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={state.isRefreshing}
-            title="Оновити зараз"
-            aria-label="Оновити зараз"
-            className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-[5px] cursor-pointer disabled:opacity-50"
-          >
-            <RefreshIcon className={state.isRefreshing ? 'w-3 h-3 animate-spin' : 'w-3 h-3'} />
-          </button>
+          <div className="mac-hover-controls flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={state.isRefreshing}
+              title="Оновити зараз"
+              aria-label="Оновити зараз"
+              className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-full cursor-pointer disabled:opacity-50"
+            >
+              <RefreshIcon className={state.isRefreshing ? 'w-3 h-3 animate-spin' : 'w-3 h-3'} />
+            </button>
 
-          <button
-            type="button"
-            onClick={onTogglePin}
-            title={state.alwaysOnTop ? 'Закріплено поверх усіх вікон' : 'Закріпити поверх усіх вікон'}
-            aria-label="Поверх усіх вікон"
-            aria-pressed={state.alwaysOnTop}
-            className={`w-5 h-5 flex items-center justify-center rounded-[5px] cursor-pointer ${
-              state.alwaysOnTop ? 'ds-btn-primary' : 'ds-icon-btn'
-            }`}
-          >
-            <PinIcon className="w-3 h-3" />
-          </button>
+            <button
+              type="button"
+              onClick={onTogglePin}
+              title={state.alwaysOnTop ? 'Закріплено поверх усіх вікон' : 'Закріпити поверх усіх вікон'}
+              aria-label="Поверх усіх вікон"
+              aria-pressed={state.alwaysOnTop}
+              className={`w-5 h-5 flex items-center justify-center rounded-full cursor-pointer ${
+                state.alwaysOnTop ? 'ds-btn-primary' : 'ds-icon-btn'
+              }`}
+            >
+              <PinIcon className="w-3 h-3" />
+            </button>
 
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            title="Налаштування, тема, магніт і оновлення"
-            aria-label="Налаштування, тема, магніт і оновлення"
-            className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-[5px] cursor-pointer"
-          >
-            <SettingsIcon className="w-3 h-3" />
-          </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Налаштування, тема, магніт і оновлення"
+              aria-label="Налаштування, тема, магніт і оновлення"
+              className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-full cursor-pointer"
+            >
+              <SettingsIcon className="w-3 h-3" />
+            </button>
 
-          <button
-            type="button"
-            onClick={onMinimize}
-            title="Згорнути в трей"
-            aria-label="Згорнути в трей"
-            className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-[5px] cursor-pointer"
-          >
-            <MinimizeIcon className="w-3 h-3" />
-          </button>
+            <button
+              type="button"
+              onClick={onMinimize}
+              title="Згорнути в трей"
+              aria-label="Згорнути в трей"
+              className="ds-icon-btn w-5 h-5 flex items-center justify-center rounded-full cursor-pointer"
+            >
+              <MinimizeIcon className="w-3 h-3" />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-3.5 pt-1.5 pb-2 flex flex-col justify-between min-h-0">
+      <main className="flex-1 px-4 pt-1.5 pb-2.5 flex flex-col justify-between min-h-0">
         {/* Core Screen States + Automatic Queue Discovery Prompt */}
         <section className="flex-1 flex flex-col justify-center min-h-0">
           {state.needsQueueDiscovery && !status ? (

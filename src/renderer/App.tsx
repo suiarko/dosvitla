@@ -116,6 +116,7 @@ export function App() {
         updateState={appState.update}
         themeMode={appState.themeMode}
         snapEnabled={appState.snapEnabled}
+        platform={appState.dimensions.platform}
         cornerRadius={cornerRadius}
         canCancel={Boolean(appState.address)}
         isSaving={appState.isRefreshing}

@@ -14,6 +14,7 @@ interface SetupScreenProps {
   updateState: UpdateState;
   themeMode: ThemeMode;
   snapEnabled: boolean;
+  platform: 'mac' | 'win';
   cornerRadius: number;
   canCancel: boolean;
   isSaving: boolean;
@@ -38,6 +39,7 @@ export function SetupScreen({
   updateState,
   themeMode,
   snapEnabled,
+  platform,
   cornerRadius,
   canCancel,
   isSaving,
@@ -108,14 +110,22 @@ export function SetupScreen({
               ? 'Актуально ✓'
               : 'Перевірити';
 
+  const isMac = platform === 'mac';
+
   return (
-    <div className="widget-shell" style={{ borderRadius: `${cornerRadius}px` }}>
-      <div className="ds-accent-strip shrink-0" aria-hidden="true" />
+    <div
+      className="widget-shell"
+      data-platform={platform}
+      style={{ borderRadius: `${cornerRadius}px` }}
+    >
+      {!isMac && <div className="ds-accent-strip shrink-0" aria-hidden="true" />}
 
       {/* Draggable header */}
       <header
-        className="drag-region h-[25px] px-3.5 flex items-center justify-between border-b shrink-0"
-        style={{ borderColor: 'var(--border-color)' }}
+        className={`drag-region px-4 flex items-center justify-between shrink-0 ${
+          isMac ? 'h-[26px] pt-1' : 'h-[24px] border-b'
+        }`}
+        style={!isMac ? { borderColor: 'var(--border-color)' } : undefined}
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[-0.02em]">
           <BrandAppIcon className="w-3.5 h-3.5 shrink-0" />
@@ -149,7 +159,7 @@ export function SetupScreen({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex-1 px-3.5 py-1.5 flex flex-col justify-between gap-1 min-h-0"
+        className="flex-1 px-4 py-1.5 pb-2 flex flex-col justify-between gap-1 min-h-0"
       >
         {/* Row 1: Region + City */}
         <div className="grid grid-cols-[1fr_1fr] gap-1.5">

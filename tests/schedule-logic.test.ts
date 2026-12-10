@@ -177,33 +177,35 @@ describe('isNewerVersion', () => {
 });
 
 describe('window-snap (OS standard widget sizes & magnetic grid)', () => {
-  it('uses Apple WidgetKit systemMedium dimensions on macOS and Fluent Medium on Windows', () => {
+  it('uses exact macOS desktop Medium dimensions (346x165) and Fluent Medium on Windows', () => {
     const mac = getWidgetGeometry('darwin');
     const win = getWidgetGeometry('win32');
 
-    expect(mac).toMatchObject({ width: 364, height: 170, cornerRadius: 22, outerMargin: 16 });
+    expect(mac).toMatchObject({ width: 346, height: 165, cornerRadius: 28, outerMargin: 16 });
     expect(win).toMatchObject({ width: 360, height: 180, cornerRadius: 12, outerMargin: 12 });
   });
 
-  it('magnetically snaps near macOS desktop widget edges and grid slots', () => {
+  it('magnetically snaps near macOS desktop widget edges and 165+16 grid slots', () => {
     const mac = getWidgetGeometry('darwin');
     const workArea = { x: 0, y: 25, width: 1440, height: 875 };
 
+    // Top-right slot: 1440 - 16 - 346 = 1078, y = 25 + 16 = 41
     const snapped = computeSnappedPosition(
-      { x: 1050, y: 52, width: mac.width, height: mac.height },
+      { x: 1068, y: 52, width: mac.width, height: mac.height },
       workArea,
       mac,
       true,
     );
-    expect(snapped).toEqual({ x: 1060, y: 41, snappedX: true, snappedY: true });
+    expect(snapped).toEqual({ x: 1078, y: 41, snappedX: true, snappedY: true });
 
+    // Second row slot: y = 41 + 181 = 222
     const row2 = computeSnappedPosition(
-      { x: 24, y: 226, width: mac.width, height: mac.height },
+      { x: 24, y: 214, width: mac.width, height: mac.height },
       workArea,
       mac,
       true,
     );
-    expect(row2).toEqual({ x: 16, y: 235, snappedX: true, snappedY: true });
+    expect(row2).toEqual({ x: 16, y: 222, snappedX: true, snappedY: true });
   });
 
   it('respects snapEnabled=false while still clamping inside workArea', () => {

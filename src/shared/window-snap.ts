@@ -25,20 +25,20 @@ export interface SnapResult {
 
 /**
  * Standard desktop widget dimensions:
- * - macOS / iOS (Apple WidgetKit systemMedium): 364 x 170 pt (2 x 170 small + 24pt gutter), 16pt margin, 22pt radius
+ * - macOS (Sonoma / Sequoia / Tahoe desktop Medium): 346 x 165 pt (2 x 165 small + 16pt gutter), 16pt margin, 28pt radius
  * - Windows 11 (Fluent 4px-grid Medium card): 360 x 180 px, 12px margin, 12px radius
  */
 export function getWidgetGeometry(platform: NodeJS.Platform = process.platform): WidgetGeometry {
   if (platform === 'darwin') {
     return {
       platform: 'mac',
-      width: 364,
-      height: 170,
+      width: 346,
+      height: 165,
       outerMargin: 16,
-      gridStepX: 194, // 170 (systemSmall) + 24 (standard Sonoma/Sequoia widget gutter)
-      gridStepY: 194, // 170 (systemSmall/Medium height) + 24 gutter
+      gridStepX: 181, // 165 (macOS desktop small) + 16 (desktop widget gutter)
+      gridStepY: 181, // 165 (macOS desktop widget height) + 16 gutter
       snapThreshold: 24,
-      cornerRadius: 22,
+      cornerRadius: 28,
     };
   }
 

@@ -164,6 +164,27 @@ body,
   transition: background-color 220ms var(--ds-ease), border-color 220ms var(--ds-ease), color 220ms var(--ds-ease);
 }
 
+/* Native macOS Sonoma / Sequoia / Tahoe glass widget styling */
+.widget-shell[data-platform="mac"] {
+  background:
+    radial-gradient(125% 85% at 50% 0%, rgba(245, 197, 66, 0.1) 0%, transparent 62%),
+    light-dark(rgba(252, 252, 250, 0.78), rgba(26, 26, 30, 0.74));
+  border: 1px solid light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.14)),
+    inset 0 -1px 0 light-dark(rgba(24, 24, 27, 0.06), rgba(0, 0, 0, 0.28));
+}
+
+.widget-shell[data-platform="mac"] .mac-hover-controls {
+  opacity: 0.45;
+  transition: opacity 160ms var(--ds-ease);
+}
+
+.widget-shell[data-platform="mac"]:hover .mac-hover-controls,
+.widget-shell[data-platform="mac"]:focus-within .mac-hover-controls {
+  opacity: 1;
+}
+
 /* Signature 2.5px Dawn Horizon Accent Strip */
 .ds-accent-strip {
   height: 2.5px;
