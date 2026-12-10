@@ -17,7 +17,7 @@ asar: true
 publish:
   provider: github
   owner: suiarko
-  repo: DTEK_vidget
+  repo: dosvitla
   releaseType: release
 
 mac:
