@@ -2,8 +2,6 @@ import { app } from 'electron';
 import Store from 'electron-store';
 import type {
   AddressConfig,
-  MockScenario,
-  ProviderMode,
   ScheduleSnapshot,
   ThemeMode,
   UpdateMode,
@@ -14,14 +12,18 @@ export interface WindowPosition {
   y: number;
 }
 
+export interface ResolvedQueueEntry {
+  addressKey: string;
+  queue: string;
+}
+
 interface PersistedSchema {
   address: AddressConfig | null;
+  resolvedQueue: ResolvedQueueEntry | null;
   alwaysOnTop: boolean;
   themeMode: ThemeMode;
   snapEnabled: boolean;
   windowPosition: WindowPosition | null;
-  providerMode: ProviderMode;
-  mockScenario: MockScenario;
   updateMode: UpdateMode;
   cachedSnapshot: ScheduleSnapshot | null;
   sentNotificationKeys: Record<string, string>; // key -> YYYY-MM-DD
@@ -36,12 +38,11 @@ function getStore(): Store<PersistedSchema> {
       cwd: app.getPath('userData'),
       defaults: {
         address: null,
+        resolvedQueue: null,
         alwaysOnTop: true,
         themeMode: 'system',
         snapEnabled: true,
         windowPosition: null,
-        providerMode: app.isPackaged ? 'dtek' : 'mock',
-        mockScenario: 'power_on',
         updateMode: 'auto',
         cachedSnapshot: null,
         sentNotificationKeys: {},
@@ -51,12 +52,39 @@ function getStore(): Store<PersistedSchema> {
   return storeInstance;
 }
 
+export function makeAddressKey(address: AddressConfig): string {
+  return [
+    address.region,
+    address.city.trim().toLowerCase(),
+    address.street.trim().toLowerCase(),
+    address.house.trim().toLowerCase(),
+  ].join('|');
+}
+
 export const appStore = {
   getAddress(): AddressConfig | null {
     return getStore().get('address');
   },
   setAddress(address: AddressConfig): void {
+    const prev = getStore().get('address');
+    const prevKey = prev ? makeAddressKey(prev) : null;
+    const nextKey = makeAddressKey(address);
     getStore().set('address', address);
+    if (prevKey !== nextKey) {
+      getStore().set('resolvedQueue', null);
+    }
+  },
+
+  getResolvedQueueFor(address: AddressConfig): string | null {
+    const entry = getStore().get('resolvedQueue');
+    if (!entry) return null;
+    return entry.addressKey === makeAddressKey(address) ? entry.queue : null;
+  },
+  setResolvedQueue(address: AddressConfig, queue: string): void {
+    getStore().set('resolvedQueue', {
+      addressKey: makeAddressKey(address),
+      queue: queue.trim().replace(/^GPV/i, ''),
+    });
   },
 
   getAlwaysOnTop(): boolean {
@@ -87,20 +115,6 @@ export const appStore = {
     getStore().set('windowPosition', pos);
   },
 
-  getProviderMode(): ProviderMode {
-    return getStore().get('providerMode');
-  },
-  setProviderMode(mode: ProviderMode): void {
-    getStore().set('providerMode', mode);
-  },
-
-  getMockScenario(): MockScenario {
-    return getStore().get('mockScenario');
-  },
-  setMockScenario(scenario: MockScenario): void {
-    getStore().set('mockScenario', scenario);
-  },
-
   getUpdateMode(): UpdateMode {
     return getStore().get('updateMode');
   },
@@ -109,7 +123,11 @@ export const appStore = {
   },
 
   getCachedSnapshot(): ScheduleSnapshot | null {
-    return getStore().get('cachedSnapshot');
+    const cached = getStore().get('cachedSnapshot');
+    if (!cached || (cached as { source?: string }).source !== 'dtek') {
+      return null;
+    }
+    return cached;
   },
   setCachedSnapshot(snapshot: ScheduleSnapshot): void {
     getStore().set('cachedSnapshot', snapshot);
@@ -121,7 +139,7 @@ export const appStore = {
     let changed = false;
 
     for (const [k, dateKey] of Object.entries(raw)) {
-      if (dateKey === todayKey) {
+      if (dateKey === todayKey && !k.startsWith('mock:')) {
         pruned[k] = dateKey;
       } else {
         changed = true;
@@ -139,16 +157,5 @@ export const appStore = {
     const raw = getStore().get('sentNotificationKeys');
     raw[key] = todayKey;
     getStore().set('sentNotificationKeys', raw);
-  },
-
-  clearMockNotificationKeys(): void {
-    const raw = getStore().get('sentNotificationKeys');
-    const filtered: Record<string, string> = {};
-    for (const [k, dateKey] of Object.entries(raw)) {
-      if (!k.startsWith('mock:')) {
-        filtered[k] = dateKey;
-      }
-    }
-    getStore().set('sentNotificationKeys', filtered);
   },
 };

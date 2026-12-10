@@ -23,6 +23,18 @@ const YASNO_KYIV_DSO_ID = 902;
 const KYIV_REGION_MIRROR_URL =
   'https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/kyiv-region.json';
 
+export class QueueDiscoveryRequiredError extends Error {
+  constructor(message = 'Потрібно визначити чергу на офіційній сторінці ДТЕК') {
+    super(message);
+    this.name = 'QueueDiscoveryRequiredError';
+  }
+}
+
+export function extractQueueFromText(text: string): string | null {
+  const match = text.match(/(?:GPV|черг[аиу]|груп[аиу]|підчерг[аиу]|підгруп[аиу])\s*[:№#-]?\s*([1-6]\.[1-2])\b/i);
+  return match ? match[1] : null;
+}
+
 interface YasnoLookupItem {
   id: number;
   value: string;
@@ -117,6 +129,7 @@ export function parseYasnoDaySchedule(
   if (isEmergency) {
     return {
       dateKey: formatLocalDateKey(now),
+      scheduleType: 'emergency',
       hourlySlots: Array.from({ length: 24 }, () => 'maybe'),
       outageIntervals: [],
       emergency: {
@@ -146,6 +159,7 @@ export function parseYasnoDaySchedule(
   const normalized = normalizeIntervals(intervals);
   return {
     dateKey: formatLocalDateKey(now),
+    scheduleType: 'standard',
     hourlySlots: buildHourlySlotsFromIntervals(normalized, possibleHours),
     outageIntervals: normalized,
     emergency: null,
@@ -182,7 +196,7 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
   }
 
   if (!matchedStreet) {
-    throw new Error(`Вулицю «${address.street}» не знайдено в базі ДТЕК/YASNO (Київ)`);
+    throw new Error(`Вулицю «${address.street}» не знайдено в базі ДТЕК (Київ)`);
   }
 
   const houseQuery = address.house.trim();
@@ -270,7 +284,7 @@ async function fetchKyivRegionViaMirror(
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
   });
   if (!res.ok) {
-    throw new Error(`Помилка дзеркала Київської області (HTTP ${res.status})`);
+    throw new Error(`Помилка завантаження графіка Київської області (HTTP ${res.status})`);
   }
 
   const payload = (await res.json()) as MirrorRegionPayload;
@@ -288,12 +302,13 @@ async function fetchKyivRegionViaMirror(
 
   const attentionText = payload.attention?.text?.trim() ?? '';
   const isFullEmergency =
-    /екстрені\s+відключення/i.test(attentionText) &&
+    /(екстрені|аварійні)\s+відключення/i.test(attentionText) &&
     !/діють\s+стабілізаційні/i.test(attentionText);
 
   if (isFullEmergency) {
     return {
       dateKey: formatLocalDateKey(now),
+      scheduleType: 'emergency',
       hourlySlots: Array.from({ length: 24 }, () => 'maybe'),
       outageIntervals: [],
       emergency: { reason: attentionText },
@@ -306,6 +321,7 @@ async function fetchKyivRegionViaMirror(
   const { intervals, possibleHours } = parseDayHourMap(hourMap);
   return {
     dateKey: formatLocalDateKey(now),
+    scheduleType: 'standard',
     hourlySlots: buildHourlySlotsFromIntervals(intervals, possibleHours),
     outageIntervals: intervals,
     emergency: null,
@@ -437,13 +453,13 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
   });
 
   if (!pageRes.ok) {
-    throw new Error(`ДТЕК повернув HTTP ${pageRes.status} (WAF/обмеження сайту)`);
+    throw new QueueDiscoveryRequiredError();
   }
 
   const html = await pageRes.text();
   const csrfMatch = html.match(/<meta\s+name=["']csrf-token["']\s+content=["']([^"']+)["']/i);
   if (!csrfMatch) {
-    throw new Error('Сайт ДТЕК захищений Cloudflare/WAF. Для Київської обл. вкажіть чергу в ⚙.');
+    throw new QueueDiscoveryRequiredError();
   }
 
   const csrfToken = csrfMatch[1];
@@ -525,6 +541,7 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
 
   return {
     dateKey: formatLocalDateKey(now),
+    scheduleType: emergency ? 'emergency' : 'standard',
     hourlySlots: emergency
       ? Array.from({ length: 24 }, () => 'maybe')
       : buildHourlySlotsFromIntervals(intervals, possibleHours),
@@ -538,9 +555,13 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
 
 export class DtekScheduleProvider implements ScheduleProvider {
   readonly id = 'dtek' as const;
-  readonly name = 'ДТЕК / YASNO';
+  readonly name = 'ДТЕК';
 
-  async fetchSchedule(address: AddressConfig, now: Date = new Date()): Promise<ScheduleSnapshot> {
+  async fetchSchedule(
+    address: AddressConfig,
+    now: Date = new Date(),
+    resolvedQueue?: string | null,
+  ): Promise<ScheduleSnapshot> {
     if (address.region === 'kyiv') {
       try {
         return await fetchKyivViaYasno(address, now);
@@ -553,9 +574,9 @@ export class DtekScheduleProvider implements ScheduleProvider {
       }
     }
 
-    // Kyiv Region: use open DTEK mirror immediately when queue is configured, otherwise try direct DTEK site
-    if (address.queue?.trim()) {
-      return fetchKyivRegionViaMirror(address.queue, now);
+    // Kyiv Region: once queue is automatically resolved for this address, fetch live open mirror reliably
+    if (resolvedQueue) {
+      return fetchKyivRegionViaMirror(resolvedQueue, now);
     }
 
     return fetchDirectDtekSite(address, now);

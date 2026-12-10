@@ -25,8 +25,6 @@ export interface AddressConfig {
   city: string;
   street: string;
   house: string;
-  /** Optional DTEK queue (e.g. "3.1"), used as fallback for Kyiv Region */
-  queue?: string;
 }
 
 export type HourSlotStatus = 'on' | 'off' | 'maybe';
@@ -43,30 +41,31 @@ export interface EmergencyInfo {
   restoreAt?: string;
 }
 
+export type ScheduleType = 'standard' | 'emergency';
+
 export interface ScheduleSnapshot {
   /** Local calendar day key: YYYY-MM-DD */
   dateKey: string;
+  /** Explicitly indicates whether standard schedules or emergency outages are active */
+  scheduleType: ScheduleType;
   /** 24 entries for hours 00..23 of today */
   hourlySlots: HourSlotStatus[];
   /** Sorted, non-overlapping scheduled outage intervals for today */
   outageIntervals: OutageInterval[];
   /** Non-null when emergency / unscheduled outages override the schedule */
   emergency: EmergencyInfo | null;
-  /** Optional DTEK queue label, e.g. "Черга 3.1" */
+  /** Automatically resolved DTEK queue label, e.g. "Черга 3.1" */
   queueName?: string;
   /** ISO string of last successful fetch */
   fetchedAt: string;
-  source: ProviderMode;
+  source: 'dtek';
 }
-
-export type ProviderMode = 'mock' | 'dtek';
-
-export type MockScenario = 'power_on' | 'outage_in_10m' | 'power_off' | 'emergency';
 
 export type PowerState = 'power_on' | 'power_off' | 'emergency';
 
 export interface DerivedStatus {
   state: PowerState;
+  scheduleType: ScheduleType;
   minutesRemaining: number | null;
   targetTimeLabel: string | null;
   eventMinuteKey: number | null;
@@ -107,14 +106,13 @@ export interface WidgetDimensions {
 
 export interface AppState {
   address: AddressConfig | null;
-  providerMode: ProviderMode;
-  mockScenario: MockScenario;
   alwaysOnTop: boolean;
   themeMode: ThemeMode;
   snapEnabled: boolean;
   dimensions: WidgetDimensions;
   snapshot: ScheduleSnapshot | null;
   isOffline: boolean;
+  needsQueueDiscovery: boolean;
   lastError: string | null;
   isRefreshing: boolean;
   update: UpdateState;
@@ -124,12 +122,10 @@ export interface DtekApi {
   getState: () => Promise<AppState>;
   saveAddress: (address: AddressConfig) => Promise<AppState>;
   refreshNow: () => Promise<AppState>;
+  openDtekQueueLookup: () => Promise<AppState>;
   setAlwaysOnTop: (enabled: boolean) => Promise<AppState>;
   setThemeMode: (mode: ThemeMode) => Promise<AppState>;
   setSnapEnabled: (enabled: boolean) => Promise<AppState>;
-  setDevExpanded: (expanded: boolean) => Promise<void>;
-  setProviderMode: (mode: ProviderMode) => Promise<AppState>;
-  setMockScenario: (scenario: MockScenario) => Promise<AppState>;
   setUpdateMode: (mode: UpdateMode) => Promise<AppState>;
   checkForUpdates: () => Promise<AppState>;
   installUpdate: () => Promise<void>;

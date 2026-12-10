@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import type {
   AddressConfig,
   AppState,
-  MockScenario,
-  ProviderMode,
   ThemeMode,
   UpdateMode,
 } from '../shared/types';
@@ -78,6 +76,10 @@ export function App() {
     void window.dtekApi.refreshNow();
   };
 
+  const handleOpenQueueLookup = () => {
+    void window.dtekApi.openDtekQueueLookup();
+  };
+
   const handleTogglePin = () => {
     void window.dtekApi.setAlwaysOnTop(!appState.alwaysOnTop);
   };
@@ -93,14 +95,6 @@ export function App() {
 
   const handleMinimize = () => {
     void window.dtekApi.minimizeToTray();
-  };
-
-  const handleChangeMode = (mode: ProviderMode) => {
-    void window.dtekApi.setProviderMode(mode);
-  };
-
-  const handlePickMockScenario = (scenario: MockScenario) => {
-    void window.dtekApi.setMockScenario(scenario);
   };
 
   const handleSetUpdateMode = (mode: UpdateMode) => {
@@ -126,9 +120,7 @@ export function App() {
         canCancel={Boolean(appState.address)}
         isSaving={appState.isRefreshing}
         onSave={handleSaveAddress}
-        onCancel={() => {
-          setEditingAddress(false);
-        }}
+        onCancel={() => setEditingAddress(false)}
         onMinimize={handleMinimize}
         onSetThemeMode={handleSetThemeMode}
         onToggleSnap={handleToggleSnap}
@@ -142,15 +134,11 @@ export function App() {
   return (
     <WidgetView
       state={appState}
-      onOpenSettings={() => {
-        void window.dtekApi.setDevExpanded(false);
-        setEditingAddress(true);
-      }}
+      onOpenSettings={() => setEditingAddress(true)}
       onRefresh={handleRefresh}
+      onOpenQueueLookup={handleOpenQueueLookup}
       onTogglePin={handleTogglePin}
       onMinimize={handleMinimize}
-      onChangeMode={handleChangeMode}
-      onPickMockScenario={handlePickMockScenario}
       onInstallUpdate={handleInstallUpdate}
     />
   );

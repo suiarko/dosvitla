@@ -114,18 +114,20 @@ export function buildHourlySlotsFromIntervals(
 }
 
 export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date()): DerivedStatus {
-  if (snapshot.emergency) {
-    const restoreSuffix = snapshot.emergency.restoreAt
-      ? ` (до ${snapshot.emergency.restoreAt})`
-      : '';
+  if (snapshot.emergency || snapshot.scheduleType === 'emergency') {
+    const emergency = snapshot.emergency ?? {
+      reason: 'Аварійні або екстрені відключення (графіки не діють)',
+    };
+    const restoreSuffix = emergency.restoreAt ? ` (до ${emergency.restoreAt})` : '';
     return {
       state: 'emergency',
+      scheduleType: 'emergency',
       minutesRemaining: null,
-      targetTimeLabel: snapshot.emergency.restoreAt ?? null,
+      targetTimeLabel: emergency.restoreAt ?? null,
       eventMinuteKey: null,
-      emergency: snapshot.emergency,
+      emergency,
       trayTitle: 'Аварія',
-      trayTooltip: `ДТЕК: ${snapshot.emergency.reason}${restoreSuffix}`,
+      trayTooltip: `ДоСвітла (Аварійні): ${emergency.reason}${restoreSuffix}`,
     };
   }
 
@@ -142,12 +144,13 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
       activeOutage.endMinute >= 1440 ? '00:00' : formatMinutesAsClock(activeOutage.endMinute);
     return {
       state: 'power_off',
+      scheduleType: 'standard',
       minutesRemaining: remaining,
       targetTimeLabel: restoreClock,
       eventMinuteKey: activeOutage.endMinute,
       emergency: null,
       trayTitle: `до ${restoreClock}`,
-      trayTooltip: `ДТЕК: Світла немає. Орієнтовне ввімкнення о ${restoreClock} (через ${formatDurationHHMM(remaining)})`,
+      trayTooltip: `ДоСвітла (Стандартний графік): Світла немає. Ввімкнення о ${restoreClock} (через ${formatDurationHHMM(remaining)})`,
     };
   }
 
@@ -157,23 +160,25 @@ export function deriveStatus(snapshot: ScheduleSnapshot, now: Date = new Date())
     const startClock = formatMinutesAsClock(nextOutage.startMinute);
     return {
       state: 'power_on',
+      scheduleType: 'standard',
       minutesRemaining: remaining,
       targetTimeLabel: startClock,
       eventMinuteKey: nextOutage.startMinute,
       emergency: null,
       trayTitle: `-${formatDurationHHMM(remaining)}`,
-      trayTooltip: `ДТЕК: Світло є. Вимкнення через ${formatDurationHHMM(remaining)} (о ${startClock})`,
+      trayTooltip: `ДоСвітла (Стандартний графік): Світло є. Вимкнення через ${formatDurationHHMM(remaining)} (о ${startClock})`,
     };
   }
 
   return {
     state: 'power_on',
+    scheduleType: 'standard',
     minutesRemaining: null,
     targetTimeLabel: null,
     eventMinuteKey: null,
     emergency: null,
     trayTitle: 'Є світло',
-    trayTooltip: 'ДТЕК: Світло є. До кінця доби без відключень.',
+    trayTooltip: 'ДоСвітла (Стандартний графік): Світло є. До кінця доби без відключень.',
   };
 }
 

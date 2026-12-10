@@ -6,8 +6,10 @@ import {
   isNewerVersion,
 } from '../src/shared/schedule-logic';
 import type { ScheduleSnapshot } from '../src/shared/types';
-import { MockScheduleProvider } from '../src/main/providers/mock-provider';
-import { parseYasnoDaySchedule } from '../src/main/providers/dtek-provider';
+import {
+  extractQueueFromText,
+  parseYasnoDaySchedule,
+} from '../src/main/providers/dtek-provider';
 import { computeSnappedPosition, getWidgetGeometry } from '../src/shared/window-snap';
 
 function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapshot {
@@ -16,6 +18,7 @@ function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapsh
   ];
   return {
     dateKey: '2026-12-10',
+    scheduleType: overrides.emergency ? 'emergency' : 'standard',
     outageIntervals,
     hourlySlots: buildHourlySlotsFromIntervals(outageIntervals),
     emergency: null,
@@ -26,45 +29,49 @@ function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapsh
 }
 
 describe('deriveStatus', () => {
-  it('returns power_on with countdown before next scheduled outage', () => {
+  it('returns standard power_on with countdown before next scheduled outage', () => {
     const snap = makeSnapshot();
     const now = new Date(2026, 11, 10, 12, 15, 0);
     const status = deriveStatus(snap, now);
 
     expect(status.state).toBe('power_on');
+    expect(status.scheduleType).toBe('standard');
     expect(status.minutesRemaining).toBe(105);
     expect(status.targetTimeLabel).toBe('14:00');
     expect(status.trayTitle).toBe('-01:45');
   });
 
-  it('returns power_on with null remaining when no more outages today', () => {
+  it('returns standard power_on with null remaining when no more outages today', () => {
     const snap = makeSnapshot();
     const now = new Date(2026, 11, 10, 19, 0, 0);
     const status = deriveStatus(snap, now);
 
     expect(status.state).toBe('power_on');
+    expect(status.scheduleType).toBe('standard');
     expect(status.minutesRemaining).toBeNull();
     expect(status.trayTitle).toBe('Є світло');
   });
 
-  it('returns power_off with restore time and countdown during outage', () => {
+  it('returns standard power_off with restore time and countdown during outage', () => {
     const snap = makeSnapshot();
     const now = new Date(2026, 11, 10, 15, 20, 0);
     const status = deriveStatus(snap, now);
 
     expect(status.state).toBe('power_off');
+    expect(status.scheduleType).toBe('standard');
     expect(status.targetTimeLabel).toBe('17:00');
     expect(status.minutesRemaining).toBe(100);
     expect(status.trayTitle).toBe('до 17:00');
   });
 
-  it('returns emergency when emergency info overrides schedule', () => {
+  it('returns emergency regime when emergency info overrides schedule', () => {
     const snap = makeSnapshot({
       emergency: { reason: 'Екстрені відключення', restoreAt: '18:30' },
     });
     const status = deriveStatus(snap, new Date(2026, 11, 10, 12, 0, 0));
 
     expect(status.state).toBe('emergency');
+    expect(status.scheduleType).toBe('emergency');
     expect(status.targetTimeLabel).toBe('18:30');
     expect(status.trayTitle).toBe('Аварія');
   });
@@ -117,32 +124,8 @@ describe('evaluateNotifications (30m, 10m, emergency + dedup)', () => {
   });
 });
 
-describe('MockScheduleProvider', () => {
-  const addr = { region: 'kyiv' as const, city: 'м. Київ', street: 'Хрещатик', house: '22' };
-
-  it('triggers immediate 10-min notification for outage_in_10m scenario', async () => {
-    const provider = new MockScheduleProvider('outage_in_10m');
-    const now = new Date(2026, 11, 10, 12, 0, 0);
-    const snapshot = await provider.fetchSchedule(addr, now);
-    const pending = evaluateNotifications(snapshot, new Set(), now);
-
-    expect(pending).toHaveLength(1);
-    expect(pending[0].title).toContain('10 хв');
-  });
-
-  it('triggers immediate emergency notification for emergency scenario', async () => {
-    const provider = new MockScheduleProvider('emergency');
-    const now = new Date(2026, 11, 10, 12, 0, 0);
-    const snapshot = await provider.fetchSchedule(addr, now);
-    const pending = evaluateNotifications(snapshot, new Set(), now);
-
-    expect(pending).toHaveLength(1);
-    expect(pending[0].title).toContain('Аварійне');
-  });
-});
-
-describe('parseYasnoDaySchedule', () => {
-  it('parses definite slots into intervals and 24 hourly slots', () => {
+describe('DTEK provider parsing & automatic queue extraction', () => {
+  it('parses definite slots into standard schedule intervals and 24 hourly slots', () => {
     const snap = parseYasnoDaySchedule(
       {
         status: 'ScheduleApplies',
@@ -156,6 +139,7 @@ describe('parseYasnoDaySchedule', () => {
       new Date(2026, 11, 10, 12, 0, 0),
     );
 
+    expect(snap.scheduleType).toBe('standard');
     expect(snap.queueName).toBe('Черга 50.1');
     expect(snap.emergency).toBeNull();
     expect(snap.outageIntervals).toEqual([{ startMinute: 480, endMinute: 780 }]);
@@ -170,7 +154,15 @@ describe('parseYasnoDaySchedule', () => {
       new Date(2026, 11, 10, 12, 0, 0),
     );
 
+    expect(snap.scheduleType).toBe('emergency');
     expect(snap.emergency).not.toBeNull();
+  });
+
+  it('extracts queue identifiers from official DTEK page text', () => {
+    expect(extractQueueFromText('Ваша черга: 3.1')).toBe('3.1');
+    expect(extractQueueFromText('Група 5.2 (ДТЕК КРЕМ)')).toBe('5.2');
+    expect(extractQueueFromText('GPV1.2')).toBe('1.2');
+    expect(extractQueueFromText('Немає даних про адресу')).toBeNull();
   });
 });
 
@@ -197,7 +189,6 @@ describe('window-snap (OS standard widget sizes & magnetic grid)', () => {
     const mac = getWidgetGeometry('darwin');
     const workArea = { x: 0, y: 25, width: 1440, height: 875 };
 
-    // Near top-right macOS widget slot (1440 - 16 - 364 = 1060, y = 25 + 16 = 41)
     const snapped = computeSnappedPosition(
       { x: 1050, y: 52, width: mac.width, height: mac.height },
       workArea,
@@ -206,7 +197,6 @@ describe('window-snap (OS standard widget sizes & magnetic grid)', () => {
     );
     expect(snapped).toEqual({ x: 1060, y: 41, snappedX: true, snappedY: true });
 
-    // Second row slot on macOS Sonoma/Sequoia grid (y = 41 + 194 = 235)
     const row2 = computeSnappedPosition(
       { x: 24, y: 226, width: mac.width, height: mac.height },
       workArea,

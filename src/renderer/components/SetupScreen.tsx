@@ -7,7 +7,6 @@ import {
   type UpdateMode,
   type UpdateState,
 } from '../../shared/types';
-import { BrandAppIcon, MinimizeIcon } from './BrandMark';
 
 interface SetupScreenProps {
   initialAddress: AddressConfig | null;
@@ -26,11 +25,6 @@ interface SetupScreenProps {
   onCheckForUpdates: () => void;
   onInstallUpdate: () => void;
 }
-
-const REGION_QUEUES = [
-  '1.1', '1.2', '2.1', '2.2', '3.1', '3.2',
-  '4.1', '4.2', '5.1', '5.2', '6.1', '6.2',
-];
 
 const THEME_OPTIONS: ReadonlyArray<{ id: ThemeMode; label: string }> = [
   { id: 'system', label: 'Авто' },
@@ -59,14 +53,12 @@ export function SetupScreen({
   const [city, setCity] = useState(initialAddress?.city ?? 'м. Київ');
   const [street, setStreet] = useState(initialAddress?.street ?? '');
   const [house, setHouse] = useState(initialAddress?.house ?? '');
-  const [queue, setQueue] = useState(initialAddress?.queue ?? '');
   const [errorText, setErrorText] = useState<string | null>(null);
 
   const regionId = useId();
   const cityId = useId();
   const streetId = useId();
   const houseId = useId();
-  const queueId = useId();
   const errorId = useId();
 
   const handleRegionChange = (nextRegion: DtekRegion) => {
@@ -96,7 +88,6 @@ export function SetupScreen({
       city: trimmedCity,
       street: trimmedStreet,
       house: trimmedHouse,
-      ...(region === 'kyiv-region' && queue ? { queue } : {}),
     });
   };
 
@@ -118,15 +109,32 @@ export function SetupScreen({
 
   return (
     <div className="widget-shell" style={{ borderRadius: `${cornerRadius}px` }}>
-      <div className="ds-accent-strip shrink-0" aria-hidden="true" />
+      <div className="dtek-accent-strip shrink-0" aria-hidden="true" />
 
       {/* Draggable header */}
       <header
-        className="drag-region h-[25px] px-3.5 flex items-center justify-between border-b shrink-0"
+        className="drag-region h-[24px] px-3.5 flex items-center justify-between border-b shrink-0"
         style={{ borderColor: 'var(--border-color)' }}
       >
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[-0.02em]">
-          <BrandAppIcon className="w-3.5 h-3.5 shrink-0" />
+        <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-tight">
+          <svg
+            viewBox="0 0 64 64"
+            className="w-3.5 h-3.5 shrink-0 rounded-[3px]"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="64" height="64" rx="14" fill="#18181B" />
+            <g stroke="#F5C542" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="10" y1="40" x2="54" y2="40" strokeWidth="3.8" />
+              <line x1="20" y1="47" x2="44" y2="47" strokeWidth="3" strokeOpacity="0.6" />
+              <path d="M 21 40 A 11 11 0 0 1 43 40" strokeWidth="3.8" />
+              <line x1="32" y1="23" x2="32" y2="16" strokeWidth="3.5" />
+              <line x1="20" y1="28" x2="15.5" y2="23.5" strokeWidth="3.5" />
+              <line x1="44" y1="28" x2="48.5" y2="23.5" strokeWidth="3.5" />
+              <line x1="15.6" y1="35.6" x2="9.8" y2="34" strokeWidth="3.5" />
+              <line x1="48.4" y1="35.6" x2="54.2" y2="34" strokeWidth="3.5" />
+            </g>
+          </svg>
           <span>{canCancel ? 'ДоСвітла · Налаштування' : 'ДоСвітла'}</span>
         </div>
 
@@ -136,7 +144,8 @@ export function SetupScreen({
               type="button"
               onClick={onCancel}
               title="Назад до віджета"
-              className="ds-icon-btn px-1.5 py-0.5 text-[10px] rounded-[5px] cursor-pointer"
+              className="px-1.5 py-0.5 text-[10px] rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
             >
               Назад
             </button>
@@ -146,14 +155,15 @@ export function SetupScreen({
             onClick={onMinimize}
             title="Згорнути в трей"
             aria-label="Згорнути в трей"
-            className="ds-icon-btn w-4 h-4 flex items-center justify-center rounded-[5px] cursor-pointer"
+            className="w-4 h-4 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 text-xs cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
           >
-            <MinimizeIcon className="w-3 h-3" />
+            –
           </button>
         </div>
       </header>
 
-      {/* Compact 2-column form designed to fit macOS 364x170 & Windows 360x180 */}
+      {/* Compact 2-column form — queue is resolved automatically */}
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -163,13 +173,13 @@ export function SetupScreen({
         <div className="grid grid-cols-[1fr_1fr] gap-1.5">
           <div>
             <label htmlFor={regionId} className="sr-only">
-              Регіон
+              Регіон ДТЕК
             </label>
             <select
               id={regionId}
               value={region}
               onChange={(e) => handleRegionChange(e.target.value as DtekRegion)}
-              className="widget-input w-full h-[24px] px-1.5 rounded-[6px] text-[10.5px]"
+              className="widget-input w-full h-[24px] px-1.5 rounded-md text-[10.5px]"
             >
               {DTEK_REGIONS.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -192,19 +202,13 @@ export function SetupScreen({
               placeholder={region === 'kyiv' ? 'м. Київ' : 'Місто (напр. Ірпінь)'}
               aria-invalid={errorText && !city.trim() ? 'true' : 'false'}
               aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
+              className="widget-input w-full h-[24px] px-2 rounded-md text-[10.5px]"
             />
           </div>
         </div>
 
-        {/* Row 2: Street + House (+ Queue for Kyiv Region) */}
-        <div
-          className={
-            region === 'kyiv-region'
-              ? 'grid grid-cols-[1fr_56px_64px] gap-1.5'
-              : 'grid grid-cols-[1fr_68px] gap-1.5'
-          }
-        >
+        {/* Row 2: Street + House */}
+        <div className="grid grid-cols-[1fr_72px] gap-1.5">
           <div>
             <label htmlFor={streetId} className="sr-only">
               Вулиця
@@ -215,10 +219,10 @@ export function SetupScreen({
               required
               value={street}
               onChange={(e) => setStreet(e.target.value)}
-              placeholder="Вулиця (напр. Рейтарська)"
+              placeholder="Вулиця (напр. Тичини)"
               aria-invalid={errorText && !street.trim() ? 'true' : 'false'}
               aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
+              className="widget-input w-full h-[24px] px-2 rounded-md text-[10.5px]"
             />
           </div>
 
@@ -232,34 +236,12 @@ export function SetupScreen({
               required
               value={house}
               onChange={(e) => setHouse(e.target.value)}
-              placeholder="Буд."
+              placeholder="Буд. №"
               aria-invalid={errorText && !house.trim() ? 'true' : 'false'}
               aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-1.5 rounded-[6px] text-[10.5px]"
+              className="widget-input w-full h-[24px] px-2 rounded-md text-[10.5px]"
             />
           </div>
-
-          {region === 'kyiv-region' && (
-            <div>
-              <label htmlFor={queueId} className="sr-only">
-                Черга
-              </label>
-              <select
-                id={queueId}
-                value={queue}
-                onChange={(e) => setQueue(e.target.value)}
-                title="Черга (Київська область)"
-                className="widget-input w-full h-[24px] px-1 rounded-[6px] text-[10.5px]"
-              >
-                <option value="">Черга</option>
-                {REGION_QUEUES.map((q) => (
-                  <option key={q} value={q}>
-                    {q}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </div>
 
         {/* Row 3: Theme (System / Light / Dark) + Magnetic Snap Toggle */}
@@ -270,7 +252,7 @@ export function SetupScreen({
           <div className="flex items-center gap-1">
             <span style={{ color: 'var(--text-muted)' }}>Тема:</span>
             <div
-              className="inline-flex rounded-[6px] p-[1px]"
+              className="inline-flex rounded p-[1px]"
               style={{ backgroundColor: 'var(--surface-subtle)' }}
               role="group"
               aria-label="Тема оформлення"
@@ -281,8 +263,8 @@ export function SetupScreen({
                   type="button"
                   onClick={() => onSetThemeMode(opt.id)}
                   aria-pressed={themeMode === opt.id}
-                  className={`px-1.5 py-[1px] rounded-[5px] text-[9px] font-medium cursor-pointer ${
-                    themeMode === opt.id ? 'ds-btn-primary' : ''
+                  className={`px-1.5 py-[1px] rounded text-[9px] font-medium cursor-pointer ${
+                    themeMode === opt.id ? 'dtek-btn-primary' : ''
                   }`}
                   style={themeMode !== opt.id ? { color: 'var(--text-muted)' } : undefined}
                 >
@@ -297,8 +279,8 @@ export function SetupScreen({
             onClick={onToggleSnap}
             aria-pressed={snapEnabled}
             title="Примагнічувати віджет до сітки стандартних віджетів і країв екрана"
-            className={`px-1.5 py-[2px] rounded-[5px] text-[9px] font-medium cursor-pointer border ${
-              snapEnabled ? 'ds-btn-primary border-transparent' : ''
+            className={`px-1.5 py-[2px] rounded text-[9px] font-medium cursor-pointer border ${
+              snapEnabled ? 'dtek-btn-primary border-transparent' : ''
             }`}
             style={
               !snapEnabled
@@ -314,18 +296,13 @@ export function SetupScreen({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 min-w-0">
             {errorText ? (
-              <p
-                id={errorId}
-                role="alert"
-                className="text-[9.5px] truncate"
-                style={{ color: 'var(--ds-status-off)' }}
-              >
+              <p id={errorId} role="alert" className="text-[9.5px] text-rose-500 truncate">
                 {errorText}
               </p>
             ) : (
               <>
                 <div
-                  className="inline-flex rounded-[6px] p-[1px] shrink-0"
+                  className="inline-flex rounded p-[1px] shrink-0"
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                   role="group"
                   aria-label="Режим оновлення програми"
@@ -333,8 +310,8 @@ export function SetupScreen({
                   <button
                     type="button"
                     onClick={() => onSetUpdateMode('auto')}
-                    className={`px-1.5 py-[1px] rounded-[5px] text-[9px] font-medium cursor-pointer ${
-                      updateState.mode === 'auto' ? 'ds-btn-primary' : ''
+                    className={`px-1.5 py-[1px] rounded text-[9px] font-medium cursor-pointer ${
+                      updateState.mode === 'auto' ? 'dtek-btn-primary' : ''
                     }`}
                     style={updateState.mode !== 'auto' ? { color: 'var(--text-muted)' } : undefined}
                   >
@@ -343,8 +320,8 @@ export function SetupScreen({
                   <button
                     type="button"
                     onClick={() => onSetUpdateMode('manual')}
-                    className={`px-1.5 py-[1px] rounded-[5px] text-[9px] font-medium cursor-pointer ${
-                      updateState.mode === 'manual' ? 'ds-btn-primary' : ''
+                    className={`px-1.5 py-[1px] rounded text-[9px] font-medium cursor-pointer ${
+                      updateState.mode === 'manual' ? 'dtek-btn-primary' : ''
                     }`}
                     style={
                       updateState.mode !== 'manual' ? { color: 'var(--text-muted)' } : undefined
@@ -361,9 +338,12 @@ export function SetupScreen({
                     updateState.status === 'checking' || updateState.status === 'downloading'
                   }
                   title={updateState.message ?? `Версія v${updateState.currentVersion}`}
-                  className={`px-1.5 py-[2px] rounded-[5px] text-[9px] font-medium truncate cursor-pointer disabled:opacity-60 ${
-                    canInstallUpdate ? 'ds-btn-primary' : 'ds-icon-btn'
+                  className={`px-1.5 py-[2px] rounded text-[9px] font-medium truncate cursor-pointer disabled:opacity-60 ${
+                    canInstallUpdate
+                      ? 'dtek-btn-primary'
+                      : 'hover:bg-black/10 dark:hover:bg-white/10'
                   }`}
+                  style={!canInstallUpdate ? { color: 'var(--text-muted)' } : undefined}
                 >
                   {updateButtonLabel}
                 </button>
@@ -374,9 +354,9 @@ export function SetupScreen({
           <button
             type="submit"
             disabled={isSaving}
-            className="ds-btn-primary shrink-0 h-[24px] px-3.5 rounded-[6px] disabled:opacity-60 text-[10.5px] cursor-pointer"
+            className="dtek-btn-primary shrink-0 h-[24px] px-3.5 rounded-md disabled:opacity-60 text-[10.5px] cursor-pointer"
           >
-            {isSaving ? 'Збереження…' : 'Зберегти'}
+            {isSaving ? 'Пошук…' : 'Зберегти'}
           </button>
         </div>
       </form>

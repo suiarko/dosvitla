@@ -1,19 +1,20 @@
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, nativeTheme, screen } from 'electron';
-import type { ScheduleProvider } from '../shared/provider';
 import { deriveStatus } from '../shared/schedule-logic';
-import type {
-  AddressConfig,
-  AppState,
-  MockScenario,
-  ProviderMode,
-  ThemeMode,
-  UpdateMode,
+import {
+  DTEK_REGIONS,
+  type AddressConfig,
+  type AppState,
+  type ThemeMode,
+  type UpdateMode,
 } from '../shared/types';
 import { computeSnappedPosition, getWidgetGeometry } from '../shared/window-snap';
 import { checkAndSendNotifications } from './notifications';
-import { DtekScheduleProvider } from './providers/dtek-provider';
-import { MockScheduleProvider } from './providers/mock-provider';
+import {
+  DtekScheduleProvider,
+  extractQueueFromText,
+  QueueDiscoveryRequiredError,
+} from './providers/dtek-provider';
 import { appStore } from './store';
 import { StatusTray } from './tray';
 import { AppUpdater } from './updater';
@@ -22,23 +23,20 @@ const POLL_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const TICK_INTERVAL_MS = 15 * 1000; // 15 seconds for accurate countdown & push triggers
 
 const widgetGeometry = getWidgetGeometry(process.platform);
-const mockProvider = new MockScheduleProvider(appStore.getMockScenario());
 const dtekProvider = new DtekScheduleProvider();
 
 let mainWindow: BrowserWindow | null = null;
+let lookupWindow: BrowserWindow | null = null;
 let statusTray: StatusTray | null = null;
 let appUpdater: AppUpdater | null = null;
 let isQuitting = false;
 let isSnapping = false;
-let devExpanded = false;
 let pollTimer: NodeJS.Timeout | null = null;
 let tickTimer: NodeJS.Timeout | null = null;
 let moveDebounceTimer: NodeJS.Timeout | null = null;
 
 const runtimeState: AppState = {
   address: appStore.getAddress(),
-  providerMode: appStore.getProviderMode(),
-  mockScenario: appStore.getMockScenario(),
   alwaysOnTop: appStore.getAlwaysOnTop(),
   themeMode: appStore.getThemeMode(),
   snapEnabled: appStore.getSnapEnabled(),
@@ -50,6 +48,7 @@ const runtimeState: AppState = {
   },
   snapshot: appStore.getCachedSnapshot(),
   isOffline: false,
+  needsQueueDiscovery: false,
   lastError: null,
   isRefreshing: false,
   update: {
@@ -58,10 +57,6 @@ const runtimeState: AppState = {
     status: 'idle',
   },
 };
-
-function getActiveProvider(): ScheduleProvider {
-  return runtimeState.providerMode === 'mock' ? mockProvider : dtekProvider;
-}
 
 function showWindow(): void {
   if (!mainWindow) return;
@@ -97,7 +92,7 @@ function syncTrayAndBroadcast(): void {
   }
 }
 
-async function refreshSchedule(): Promise<AppState> {
+async function refreshSchedule(allowOpenLookup = false): Promise<AppState> {
   if (!runtimeState.address) {
     syncTrayAndBroadcast();
     return { ...runtimeState };
@@ -107,20 +102,45 @@ async function refreshSchedule(): Promise<AppState> {
   syncTrayAndBroadcast();
 
   try {
-    const provider = getActiveProvider();
-    const snapshot = await provider.fetchSchedule(runtimeState.address, new Date());
+    const resolvedQueue = appStore.getResolvedQueueFor(runtimeState.address);
+    const snapshot = await dtekProvider.fetchSchedule(
+      runtimeState.address,
+      new Date(),
+      resolvedQueue,
+    );
+
+    // Remember queue automatically whenever resolved from DTEK
+    if (snapshot.queueName) {
+      const detected = extractQueueFromText(snapshot.queueName);
+      if (detected) {
+        appStore.setResolvedQueue(runtimeState.address, detected);
+      }
+    }
+
     runtimeState.snapshot = snapshot;
     runtimeState.isOffline = false;
+    runtimeState.needsQueueDiscovery = false;
     runtimeState.lastError = null;
     appStore.setCachedSnapshot(snapshot);
 
     checkAndSendNotifications(snapshot, showWindow);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Не вдалося оновити дані ДТЕК';
-    runtimeState.isOffline = true;
-    runtimeState.lastError = message;
-    if (!runtimeState.snapshot) {
-      runtimeState.snapshot = appStore.getCachedSnapshot();
+    if (error instanceof QueueDiscoveryRequiredError) {
+      runtimeState.needsQueueDiscovery = true;
+      runtimeState.isOffline = Boolean(runtimeState.snapshot);
+      runtimeState.lastError =
+        'Підтвердіть адресу на офіційній сторінці ДТЕК для автоматичного визначення черги';
+
+      if (allowOpenLookup) {
+        openOfficialDtekQueueWindow(runtimeState.address);
+      }
+    } else {
+      const message = error instanceof Error ? error.message : 'Не вдалося оновити дані ДТЕК';
+      runtimeState.isOffline = true;
+      runtimeState.lastError = message;
+      if (!runtimeState.snapshot) {
+        runtimeState.snapshot = appStore.getCachedSnapshot();
+      }
     }
   } finally {
     runtimeState.isRefreshing = false;
@@ -128,6 +148,78 @@ async function refreshSchedule(): Promise<AppState> {
   }
 
   return { ...runtimeState };
+}
+
+/**
+ * Opens a visible official DTEK shutdowns page when the regional site gates automated
+ * requests. Once the user looks up their address on DTEK's page, DoSvitla reads the
+ * displayed queue automatically, saves it, closes the helper window, and refreshes.
+ */
+function openOfficialDtekQueueWindow(address: AddressConfig): void {
+  if (lookupWindow && !lookupWindow.isDestroyed()) {
+    lookupWindow.show();
+    lookupWindow.focus();
+    return;
+  }
+
+  const regionMeta = DTEK_REGIONS.find((r) => r.id === address.region);
+  const url = `${regionMeta?.baseUrl ?? 'https://www.dtek-krem.com.ua'}/ua/shutdowns`;
+
+  lookupWindow = new BrowserWindow({
+    width: 560,
+    height: 700,
+    title: `ДоСвітла — Визначення черги (${address.city}, ${address.street}, ${address.house})`,
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  let watcher: NodeJS.Timeout | null = null;
+  let captured = false;
+
+  const stopWatcher = () => {
+    if (watcher) {
+      clearInterval(watcher);
+      watcher = null;
+    }
+  };
+
+  lookupWindow.webContents.on('did-finish-load', () => {
+    stopWatcher();
+    watcher = setInterval(async () => {
+      if (!lookupWindow || lookupWindow.isDestroyed() || captured) {
+        stopWatcher();
+        return;
+      }
+      try {
+        const visibleText = (await lookupWindow.webContents.executeJavaScript(
+          'document.body ? document.body.innerText : ""',
+        )) as string;
+        const detected = extractQueueFromText(visibleText);
+        if (detected) {
+          captured = true;
+          stopWatcher();
+          appStore.setResolvedQueue(address, detected);
+          runtimeState.needsQueueDiscovery = false;
+          lookupWindow.close();
+          await refreshSchedule(false);
+          showWindow();
+        }
+      } catch {
+        // Page navigating; retry on next tick
+      }
+    }, 1500);
+  });
+
+  lookupWindow.on('closed', () => {
+    stopWatcher();
+    lookupWindow = null;
+  });
+
+  void lookupWindow.loadURL(url);
 }
 
 function setAlwaysOnTop(enabled: boolean): AppState {
@@ -181,24 +273,6 @@ function setSnapEnabled(enabled: boolean): AppState {
   return { ...runtimeState };
 }
 
-function setDevExpanded(expanded: boolean): void {
-  if (devExpanded === expanded) return;
-  devExpanded = expanded;
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-
-  const targetHeight =
-    widgetGeometry.height + (expanded ? widgetGeometry.devExtraHeight : 0);
-  const bounds = mainWindow.getBounds();
-  mainWindow.setContentSize(widgetGeometry.width, targetHeight, true);
-
-  // Re-clamp inside display workArea so expanding near bottom edge never clips
-  const display = screen.getDisplayMatching(bounds);
-  const maxY = display.workArea.y + display.workArea.height - targetHeight;
-  if (bounds.y > maxY) {
-    mainWindow.setPosition(bounds.x, Math.max(display.workArea.y, maxY), true);
-  }
-}
-
 function getInitialPosition(): { x: number; y: number } {
   const primary = screen.getPrimaryDisplay().workArea;
   const saved = appStore.getWindowPosition();
@@ -220,7 +294,6 @@ function getInitialPosition(): { x: number; y: number } {
     return { x: snapped.x, y: snapped.y };
   }
 
-  // Default to top-right standard desktop widget slot (matches macOS/Windows desktop grid)
   return {
     x: Math.round(primary.x + primary.width - widgetGeometry.width - widgetGeometry.outerMargin),
     y: Math.round(primary.y + widgetGeometry.outerMargin),
@@ -260,7 +333,6 @@ function createWindow(): void {
     mainWindow?.show();
   });
 
-  // Magnetic snap to standard widget grid & screen edges after dragging
   mainWindow.on('moved', () => {
     if (moveDebounceTimer) {
       clearTimeout(moveDebounceTimer);
@@ -277,7 +349,6 @@ function createWindow(): void {
     }, 180);
   });
 
-  // Hide to Menu Bar / System Tray instead of quitting on close
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault();
@@ -302,14 +373,20 @@ function registerIpcHandlers(): void {
       city: address.city.trim(),
       street: address.street.trim(),
       house: address.house.trim(),
-      ...(address.queue?.trim() ? { queue: address.queue.trim() } : {}),
     };
     runtimeState.address = cleaned;
     appStore.setAddress(cleaned);
-    return refreshSchedule();
+    return refreshSchedule(true);
   });
 
-  ipcMain.handle('dtek:refresh-now', async () => refreshSchedule());
+  ipcMain.handle('dtek:refresh-now', async () => refreshSchedule(false));
+
+  ipcMain.handle('dtek:open-queue-lookup', async () => {
+    if (runtimeState.address) {
+      openOfficialDtekQueueWindow(runtimeState.address);
+    }
+    return { ...runtimeState };
+  });
 
   ipcMain.handle('dtek:set-always-on-top', (_event, enabled: boolean) =>
     setAlwaysOnTop(Boolean(enabled)),
@@ -320,27 +397,6 @@ function registerIpcHandlers(): void {
   ipcMain.handle('dtek:set-snap-enabled', (_event, enabled: boolean) =>
     setSnapEnabled(Boolean(enabled)),
   );
-
-  ipcMain.handle('dtek:set-dev-expanded', (_event, expanded: boolean) => {
-    setDevExpanded(Boolean(expanded));
-  });
-
-  ipcMain.handle('dtek:set-provider-mode', async (_event, mode: ProviderMode) => {
-    runtimeState.providerMode = mode;
-    appStore.setProviderMode(mode);
-    return refreshSchedule();
-  });
-
-  ipcMain.handle('dtek:set-mock-scenario', async (_event, scenario: MockScenario) => {
-    runtimeState.providerMode = 'mock';
-    runtimeState.mockScenario = scenario;
-    appStore.setProviderMode('mock');
-    appStore.setMockScenario(scenario);
-    mockProvider.setScenario(scenario);
-
-    appStore.clearMockNotificationKeys();
-    return refreshSchedule();
-  });
 
   ipcMain.handle('dtek:set-update-mode', (_event, mode: UpdateMode) => {
     if (appUpdater) {
@@ -371,7 +427,7 @@ function registerIpcHandlers(): void {
 
 function startSchedulers(): void {
   pollTimer = setInterval(() => {
-    void refreshSchedule();
+    void refreshSchedule(false);
   }, POLL_INTERVAL_MS);
 
   tickTimer = setInterval(() => {
@@ -418,7 +474,7 @@ if (!gotLock) {
       onToggleSnap: () => setSnapEnabled(!runtimeState.snapEnabled),
       onSetThemeMode: (mode) => setThemeMode(mode),
       onRefreshNow: () => {
-        void refreshSchedule();
+        void refreshSchedule(false);
       },
       onToggleAutoUpdate: () => {
         const nextMode: UpdateMode = runtimeState.update.mode === 'auto' ? 'manual' : 'auto';
@@ -447,7 +503,7 @@ if (!gotLock) {
     startSchedulers();
 
     if (runtimeState.address) {
-      void refreshSchedule();
+      void refreshSchedule(false);
     }
   });
 
@@ -460,6 +516,7 @@ if (!gotLock) {
     if (pollTimer) clearInterval(pollTimer);
     if (tickTimer) clearInterval(tickTimer);
     if (moveDebounceTimer) clearTimeout(moveDebounceTimer);
+    if (lookupWindow && !lookupWindow.isDestroyed()) lookupWindow.close();
     appUpdater?.dispose();
     statusTray?.destroy();
   });

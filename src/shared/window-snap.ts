@@ -2,7 +2,6 @@ export interface WidgetGeometry {
   platform: 'mac' | 'win';
   width: number;
   height: number;
-  devExtraHeight: number;
   outerMargin: number;
   gridStepX: number;
   gridStepY: number;
@@ -35,7 +34,6 @@ export function getWidgetGeometry(platform: NodeJS.Platform = process.platform):
       platform: 'mac',
       width: 364,
       height: 170,
-      devExtraHeight: 30,
       outerMargin: 16,
       gridStepX: 194, // 170 (systemSmall) + 24 (standard Sonoma/Sequoia widget gutter)
       gridStepY: 194, // 170 (systemSmall/Medium height) + 24 gutter
@@ -48,7 +46,6 @@ export function getWidgetGeometry(platform: NodeJS.Platform = process.platform):
     platform: 'win',
     width: 360,
     height: 180,
-    devExtraHeight: 30,
     outerMargin: 12,
     gridStepX: 184, // 4px-aligned Windows 11 desktop widget column step
     gridStepY: 192, // 180 + 12px gutter
