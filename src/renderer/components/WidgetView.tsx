@@ -42,7 +42,9 @@ export function WidgetView({
 
   const status = state.snapshot ? deriveStatus(state.snapshot, now) : null;
   const addressLabel = state.address
-    ? `${state.address.street}, ${state.address.house}`
+    ? state.address.street
+      ? [state.address.street, state.address.house].filter(Boolean).join(', ')
+      : state.address.city || state.snapshot?.queueName || 'ДоСвітла'
     : 'Адреса не вказана';
 
   const updatedLabel = state.snapshot

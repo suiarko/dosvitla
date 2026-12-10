@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type {
   AddressConfig,
   AppState,
+  DtekRegion,
   ThemeMode,
   UpdateMode,
 } from '../shared/types';
@@ -76,8 +77,8 @@ export function App() {
     void window.dtekApi.refreshNow();
   };
 
-  const handleOpenQueueLookup = () => {
-    void window.dtekApi.openDtekQueueLookup();
+  const handleOpenQueueLookup = (region?: DtekRegion) => {
+    void window.dtekApi.openDtekQueueLookup(region);
   };
 
   const handleTogglePin = () => {
@@ -122,6 +123,7 @@ export function App() {
         isSaving={appState.isRefreshing}
         onSave={handleSaveAddress}
         onCancel={() => setEditingAddress(false)}
+        onOpenQueueLookup={handleOpenQueueLookup}
         onMinimize={handleMinimize}
         onSetThemeMode={handleSetThemeMode}
         onToggleSnap={handleToggleSnap}

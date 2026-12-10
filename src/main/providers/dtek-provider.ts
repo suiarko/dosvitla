@@ -5,33 +5,61 @@ import {
   normalizeIntervals,
 } from '../../shared/schedule-logic';
 import {
-  DTEK_REGIONS,
+  getRegionMeta,
   type AddressConfig,
+  type DtekRegion,
   type EmergencyInfo,
   type OutageInterval,
   type ScheduleSnapshot,
 } from '../../shared/types';
+import {
+  parseIvanoFrankivskSchedule,
+  parseLvivMenuSchedule,
+  type LvivMenusResponse,
+  type PrykarpattiaDayEntry,
+} from './regional-parsers';
 
 const FETCH_TIMEOUT_MS = 12_000;
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const YASNO_BASE = 'https://app.yasno.ua/api/blackout-service/public/shutdowns';
-const YASNO_KYIV_REGION_ID = 25;
-const YASNO_KYIV_DSO_ID = 902;
+const LVIV_API_URL = 'https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic';
+const IVANO_FRANKIVSK_API_URL = 'https://be-svitlo.oe.if.ua/schedule-by-queue';
 
-const KYIV_REGION_MIRROR_URL =
-  'https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/kyiv-region.json';
+const MIRROR_BASE = 'https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data';
+
+const REGION_MIRROR_FILES: Partial<Record<DtekRegion, string>> = {
+  kyiv: `${MIRROR_BASE}/kyiv.json`,
+  'kyiv-region': `${MIRROR_BASE}/kyiv-region.json`,
+  odesa: `${MIRROR_BASE}/odesa.json`,
+  'dnipro-dtek': `${MIRROR_BASE}/dnipro.json`,
+};
+
+interface YasnoRegionConfig {
+  regionId: number;
+  dsoId: number;
+  hasCities: boolean;
+  label: string;
+}
+
+const YASNO_REGION_CONFIG: Partial<Record<DtekRegion, YasnoRegionConfig>> = {
+  kyiv: { regionId: 25, dsoId: 902, hasCities: false, label: 'м. Київ' },
+  'dnipro-dtek': { regionId: 3, dsoId: 301, hasCities: true, label: 'Дніпропетровська обл. (ДТЕК)' },
+  'dnipro-cek': { regionId: 3, dsoId: 303, hasCities: true, label: 'Дніпропетровська обл. (ЦЕК)' },
+};
 
 export class QueueDiscoveryRequiredError extends Error {
-  constructor(message = 'Потрібно визначити чергу на офіційній сторінці ДТЕК') {
+  constructor(message = 'Потрібно визначити чергу на офіційній сторінці оператора') {
     super(message);
     this.name = 'QueueDiscoveryRequiredError';
   }
 }
 
 export function extractQueueFromText(text: string): string | null {
-  const match = text.match(/(?:GPV|черг[аиу]|груп[аиу]|підчерг[аиу]|підгруп[аиу])\s*[:№#-]?\s*([1-6]\.[1-2])\b/i);
+  const match = text.match(
+    /(?:GPV|черг[аиу]|груп[аиу]|підчерг[аиу]|підгруп[аиу])\s*[:№#-]?\s*(\d{1,2}\.[1-2])\b/i,
+  );
   return match ? match[1] : null;
 }
 
@@ -90,11 +118,6 @@ interface MirrorRegionPayload {
   attention?: { text?: string };
 }
 
-function getBaseUrl(region: AddressConfig['region']): string {
-  const found = DTEK_REGIONS.find((r) => r.id === region);
-  return found?.baseUrl ?? 'https://www.dtek-kem.com.ua';
-}
-
 async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -103,6 +126,10 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}): Promise<Re
   } finally {
     clearTimeout(timer);
   }
+}
+
+function stripCityPrefixes(raw: string): string {
+  return raw.replace(/^(м\.?|місто|с\.?|село|смт\.?|селище)\s+/i, '').trim();
 }
 
 function stripStreetPrefixes(raw: string): string {
@@ -122,6 +149,7 @@ export function parseYasnoDaySchedule(
   day: YasnoDaySchedule | undefined,
   groupKey: string,
   now: Date = new Date(),
+  regionLabel = 'м. Київ',
 ): ScheduleSnapshot {
   const status = day?.status ?? '';
   const isEmergency = /emergency/i.test(status);
@@ -133,7 +161,7 @@ export function parseYasnoDaySchedule(
       hourlySlots: Array.from({ length: 24 }, () => 'maybe'),
       outageIntervals: [],
       emergency: {
-        reason: 'Екстрені відключення у м. Києві (графіки не діють)',
+        reason: `Екстрені відключення (${regionLabel}) — графіки тимчасово не діють`,
       },
       queueName: `Черга ${groupKey}`,
       fetchedAt: now.toISOString(),
@@ -169,7 +197,46 @@ export function parseYasnoDaySchedule(
   };
 }
 
-async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<ScheduleSnapshot> {
+async function fetchViaYasno(
+  address: AddressConfig,
+  cfg: YasnoRegionConfig,
+  now: Date,
+): Promise<ScheduleSnapshot> {
+  let cityQueryParam = '';
+  let matchedCityLabel = '';
+
+  if (cfg.hasCities) {
+    const rawCity = address.city.trim();
+    const strippedCity = stripCityPrefixes(rawCity);
+    const cityQueries = Array.from(new Set([strippedCity, rawCity].filter(Boolean)));
+
+    let matchedCity: YasnoLookupItem | null = null;
+    for (const q of cityQueries) {
+      const url = `${YASNO_BASE}/addresses/v2/cities?regionId=${cfg.regionId}&dsoId=${cfg.dsoId}&query=${encodeURIComponent(q)}`;
+      const res = await fetchWithTimeout(url, {
+        headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+      });
+      if (!res.ok) continue;
+
+      const list = (await res.json()) as YasnoLookupItem[];
+      if (Array.isArray(list) && list.length > 0) {
+        const target = strippedCity.toLowerCase();
+        matchedCity =
+          list.find((item) => stripCityPrefixes(item.value).toLowerCase() === target) ??
+          list.find((item) => item.value.toLowerCase().includes(target)) ??
+          list[0];
+        break;
+      }
+    }
+
+    if (!matchedCity) {
+      throw new Error(`Населений пункт «${address.city}» не знайдено (${cfg.label})`);
+    }
+
+    cityQueryParam = `&cityId=${matchedCity.id}`;
+    matchedCityLabel = `${matchedCity.value}, `;
+  }
+
   const rawStreet = address.street.trim();
   const stripped = stripStreetPrefixes(rawStreet);
   const words = stripped.split(/\s+/).filter((w) => w.length >= 3);
@@ -180,7 +247,7 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
 
   let matchedStreet: YasnoLookupItem | null = null;
   for (const q of streetQueries) {
-    const url = `${YASNO_BASE}/addresses/v2/streets?regionId=${YASNO_KYIV_REGION_ID}&dsoId=${YASNO_KYIV_DSO_ID}&query=${encodeURIComponent(q)}`;
+    const url = `${YASNO_BASE}/addresses/v2/streets?regionId=${cfg.regionId}&dsoId=${cfg.dsoId}${cityQueryParam}&query=${encodeURIComponent(q)}`;
     const res = await fetchWithTimeout(url, {
       headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
     });
@@ -196,11 +263,11 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
   }
 
   if (!matchedStreet) {
-    throw new Error(`Вулицю «${address.street}» не знайдено в базі ДТЕК (Київ)`);
+    throw new Error(`Вулицю «${address.street}» не знайдено (${cfg.label})`);
   }
 
   const houseQuery = address.house.trim();
-  const housesUrl = `${YASNO_BASE}/addresses/v2/houses?regionId=${YASNO_KYIV_REGION_ID}&dsoId=${YASNO_KYIV_DSO_ID}&streetId=${matchedStreet.id}&query=${encodeURIComponent(houseQuery)}`;
+  const housesUrl = `${YASNO_BASE}/addresses/v2/houses?regionId=${cfg.regionId}&dsoId=${cfg.dsoId}${cityQueryParam}&streetId=${matchedStreet.id}&query=${encodeURIComponent(houseQuery)}`;
   const housesRes = await fetchWithTimeout(housesUrl, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
   });
@@ -214,10 +281,10 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
     houses.find((h) => normalizeHouse(h.value) === targetHouse) ?? houses[0];
 
   if (!matchedHouse) {
-    throw new Error(`Будинок «${houseQuery}» не знайдено на ${matchedStreet.value}`);
+    throw new Error(`Будинок «${houseQuery}» не знайдено на ${matchedCityLabel}${matchedStreet.value}`);
   }
 
-  const groupUrl = `${YASNO_BASE}/addresses/v2/group?regionId=${YASNO_KYIV_REGION_ID}&dsoId=${YASNO_KYIV_DSO_ID}&streetId=${matchedStreet.id}&houseId=${matchedHouse.id}`;
+  const groupUrl = `${YASNO_BASE}/addresses/v2/group?regionId=${cfg.regionId}&dsoId=${cfg.dsoId}${cityQueryParam}&streetId=${matchedStreet.id}&houseId=${matchedHouse.id}`;
   const groupRes = await fetchWithTimeout(groupUrl, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
   });
@@ -227,12 +294,14 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
 
   const groupData = (await groupRes.json()) as YasnoGroupResponse;
   if (groupData.group === undefined || groupData.subgroup === undefined) {
-    throw new Error(`Для ${matchedStreet.value}, ${matchedHouse.value} черга не визначена`);
+    throw new Error(
+      `Для ${matchedCityLabel}${matchedStreet.value}, ${matchedHouse.value} черга не визначена`,
+    );
   }
 
   const groupKey = `${groupData.group}.${groupData.subgroup}`;
 
-  const outagesUrl = `${YASNO_BASE}/regions/${YASNO_KYIV_REGION_ID}/dsos/${YASNO_KYIV_DSO_ID}/planned-outages`;
+  const outagesUrl = `${YASNO_BASE}/regions/${cfg.regionId}/dsos/${cfg.dsoId}/planned-outages`;
   const outagesRes = await fetchWithTimeout(outagesUrl, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
   });
@@ -246,7 +315,7 @@ async function fetchKyivViaYasno(address: AddressConfig, now: Date): Promise<Sch
     throw new Error(`Графік для черги ${groupKey} тимчасово відсутній`);
   }
 
-  return parseYasnoDaySchedule(groupSchedule.today, groupKey, now);
+  return parseYasnoDaySchedule(groupSchedule.today, groupKey, now, cfg.label);
 }
 
 function parseDayHourMap(hourMap: Record<string, string>): {
@@ -276,15 +345,22 @@ function parseDayHourMap(hourMap: Record<string, string>): {
   return { intervals: normalizeIntervals(intervals), possibleHours };
 }
 
-async function fetchKyivRegionViaMirror(
+async function fetchRegionViaMirror(
+  region: DtekRegion,
   queue: string,
   now: Date,
 ): Promise<ScheduleSnapshot> {
-  const res = await fetchWithTimeout(KYIV_REGION_MIRROR_URL, {
+  const mirrorUrl = REGION_MIRROR_FILES[region];
+  const meta = getRegionMeta(region);
+  if (!mirrorUrl) {
+    throw new Error(`Дзеркало даних для регіону «${meta.shortLabel}» не налаштовано`);
+  }
+
+  const res = await fetchWithTimeout(mirrorUrl, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
   });
   if (!res.ok) {
-    throw new Error(`Помилка завантаження графіка Київської області (HTTP ${res.status})`);
+    throw new Error(`Помилка завантаження графіка (${meta.shortLabel}, HTTP ${res.status})`);
   }
 
   const payload = (await res.json()) as MirrorRegionPayload;
@@ -297,7 +373,7 @@ async function fetchKyivRegionViaMirror(
   const hourMap = todayTs ? payload.fact?.data?.[todayTs]?.[groupCode] : undefined;
 
   if (!hourMap) {
-    throw new Error(`Чергу ${normalizedQueue} не знайдено у графіку Київської області`);
+    throw new Error(`Чергу ${normalizedQueue} не знайдено у графіку (${meta.shortLabel})`);
   }
 
   const attentionText = payload.attention?.text?.trim() ?? '';
@@ -329,6 +405,30 @@ async function fetchKyivRegionViaMirror(
     fetchedAt: now.toISOString(),
     source: 'dtek',
   };
+}
+
+async function fetchLvivSchedule(queue: string, now: Date): Promise<ScheduleSnapshot> {
+  const res = await fetchWithTimeout(LVIV_API_URL, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+  });
+  if (!res.ok) {
+    throw new Error(`Помилка API Львівобленерго (HTTP ${res.status})`);
+  }
+  const payload = (await res.json()) as LvivMenusResponse;
+  return parseLvivMenuSchedule(payload, queue, now);
+}
+
+async function fetchIvanoFrankivskSchedule(queue: string, now: Date): Promise<ScheduleSnapshot> {
+  const normalizedQueue = queue.trim().replace(/^GPV/i, '');
+  const url = `${IVANO_FRANKIVSK_API_URL}?queue=${encodeURIComponent(normalizedQueue)}`;
+  const res = await fetchWithTimeout(url, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+  });
+  if (!res.ok) {
+    throw new Error(`Помилка API Прикарпаттяобленерго (HTTP ${res.status})`);
+  }
+  const payload = (await res.json()) as PrykarpattiaDayEntry[];
+  return parseIvanoFrankivskSchedule(payload, normalizedQueue, now);
 }
 
 function extractCookies(response: Response): string {
@@ -440,7 +540,7 @@ function detectEmergency(entry: DtekHouseEntry | null, html: string): EmergencyI
 }
 
 async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<ScheduleSnapshot> {
-  const baseUrl = getBaseUrl(address.region);
+  const baseUrl = getRegionMeta(address.region).baseUrl;
   const pageUrl = `${baseUrl}/ua/shutdowns`;
 
   const pageRes = await fetchWithTimeout(pageUrl, {
@@ -470,7 +570,7 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
   form.set('method', 'getHomeNum');
 
   let fieldIdx = 0;
-  if (address.region === 'kyiv-region' && address.city.trim()) {
+  if (address.region !== 'kyiv' && address.city.trim()) {
     form.set(`data[${fieldIdx}][name]`, 'city');
     form.set(`data[${fieldIdx}][value]`, address.city.trim());
     fieldIdx++;
@@ -555,28 +655,58 @@ async function fetchDirectDtekSite(address: AddressConfig, now: Date): Promise<S
 
 export class DtekScheduleProvider implements ScheduleProvider {
   readonly id = 'dtek' as const;
-  readonly name = 'ДТЕК';
+  readonly name = 'ДоСвітла';
 
   async fetchSchedule(
     address: AddressConfig,
     now: Date = new Date(),
     resolvedQueue?: string | null,
   ): Promise<ScheduleSnapshot> {
-    if (address.region === 'kyiv') {
+    const explicitQueue = address.queue?.trim() || resolvedQueue?.trim() || null;
+
+    // 1. Official regional APIs (queue-based): Lviv & Ivano-Frankivsk
+    if (address.region === 'lviv') {
+      if (!explicitQueue) {
+        throw new Error('Оберіть чергу (1.1–6.2) у налаштуваннях');
+      }
+      return fetchLvivSchedule(explicitQueue, now);
+    }
+
+    if (address.region === 'ivano-frankivsk') {
+      if (!explicitQueue) {
+        throw new Error('Оберіть чергу (1.1–6.2) у налаштуваннях');
+      }
+      return fetchIvanoFrankivskSchedule(explicitQueue, now);
+    }
+
+    // 2. Official YASNO v2 regions: Kyiv, Dnipro (DTEK), Dnipro (CEK)
+    const yasnoCfg = YASNO_REGION_CONFIG[address.region];
+    if (yasnoCfg) {
       try {
-        return await fetchKyivViaYasno(address, now);
+        return await fetchViaYasno(address, yasnoCfg, now);
       } catch (yasnoError) {
-        try {
-          return await fetchDirectDtekSite(address, now);
-        } catch {
-          throw yasnoError;
+        // Fallback to mirror if queue was already resolved (for kyiv & dnipro-dtek)
+        if (explicitQueue && REGION_MIRROR_FILES[address.region]) {
+          try {
+            return await fetchRegionViaMirror(address.region, explicitQueue, now);
+          } catch {
+            // continue to direct site fallback
+          }
         }
+        if (address.region !== 'dnipro-cek') {
+          try {
+            return await fetchDirectDtekSite(address, now);
+          } catch {
+            throw yasnoError;
+          }
+        }
+        throw yasnoError;
       }
     }
 
-    // Kyiv Region: once queue is automatically resolved for this address, fetch live open mirror reliably
-    if (resolvedQueue) {
-      return fetchKyivRegionViaMirror(resolvedQueue, now);
+    // 3. Regional DTEK sites with open mirror once queue is resolved: Kyiv Region & Odesa
+    if (explicitQueue && REGION_MIRROR_FILES[address.region]) {
+      return fetchRegionViaMirror(address.region, explicitQueue, now);
     }
 
     return fetchDirectDtekSite(address, now);

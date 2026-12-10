@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
 import {
   DTEK_REGIONS,
+  getRegionMeta,
+  STANDARD_QUEUES,
   type AddressConfig,
   type DtekRegion,
   type ThemeMode,
@@ -20,6 +22,7 @@ interface SetupScreenProps {
   isSaving: boolean;
   onSave: (address: AddressConfig) => Promise<void>;
   onCancel?: () => void;
+  onOpenQueueLookup: (region?: DtekRegion) => void;
   onMinimize: () => void;
   onSetThemeMode: (mode: ThemeMode) => void;
   onToggleSnap: () => void;
@@ -45,6 +48,7 @@ export function SetupScreen({
   isSaving,
   onSave,
   onCancel,
+  onOpenQueueLookup,
   onMinimize,
   onSetThemeMode,
   onToggleSnap,
@@ -56,21 +60,31 @@ export function SetupScreen({
   const [city, setCity] = useState(initialAddress?.city ?? 'м. Київ');
   const [street, setStreet] = useState(initialAddress?.street ?? '');
   const [house, setHouse] = useState(initialAddress?.house ?? '');
+  const [queue, setQueue] = useState(initialAddress?.queue ?? '1.1');
   const [errorText, setErrorText] = useState<string | null>(null);
 
   const regionId = useId();
   const cityId = useId();
   const streetId = useId();
   const houseId = useId();
+  const queueId = useId();
   const errorId = useId();
 
+  const regionMeta = getRegionMeta(region);
+  const isQueueMode = regionMeta.inputMode === 'queue';
+
   const handleRegionChange = (nextRegion: DtekRegion) => {
+    const prevMeta = getRegionMeta(region);
+    const nextMeta = getRegionMeta(nextRegion);
     setRegion(nextRegion);
-    const meta = DTEK_REGIONS.find((r) => r.id === nextRegion);
-    if (nextRegion === 'kyiv' && !city.trim()) {
-      setCity(meta?.defaultCity ?? 'м. Київ');
-    } else if (nextRegion === 'kyiv-region' && city.trim() === 'м. Київ') {
-      setCity('');
+    setErrorText(null);
+
+    const trimmedCity = city.trim();
+    if (!trimmedCity || trimmedCity === prevMeta.defaultCity) {
+      setCity(nextMeta.defaultCity);
+    }
+    if (nextMeta.inputMode === 'queue' && !queue) {
+      setQueue('1.1');
     }
   };
 
@@ -79,6 +93,22 @@ export function SetupScreen({
     const trimmedCity = city.trim();
     const trimmedStreet = street.trim();
     const trimmedHouse = house.trim();
+
+    if (isQueueMode) {
+      if (!queue) {
+        setErrorText('Оберіть вашу чергу (1.1–6.2).');
+        return;
+      }
+      setErrorText(null);
+      await onSave({
+        region,
+        city: trimmedCity || regionMeta.defaultCity,
+        street: '',
+        house: '',
+        queue,
+      });
+      return;
+    }
 
     if (!trimmedCity || !trimmedStreet || !trimmedHouse) {
       setErrorText('Заповніть місто, вулицю та будинок.');
@@ -155,14 +185,14 @@ export function SetupScreen({
         </div>
       </header>
 
-      {/* Compact 2-column form — queue is detected automatically */}
+      {/* Compact 2-column form — supports address auto-lookup (DTEK/YASNO) & queue mode (Lviv/IF) */}
       <form
         onSubmit={handleSubmit}
         noValidate
         className="flex-1 px-4 py-1.5 pb-2 flex flex-col justify-between gap-1 min-h-0"
       >
-        {/* Row 1: Region + City */}
-        <div className="grid grid-cols-[1fr_1fr] gap-1.5">
+        {/* Row 1: Region + City (or Queue for queue-based oblenergos) */}
+        <div className={isQueueMode ? 'grid grid-cols-[1fr_92px] gap-1.5' : 'grid grid-cols-[1fr_1fr] gap-1.5'}>
           <div>
             <label htmlFor={regionId} className="sr-only">
               Регіон
@@ -181,60 +211,107 @@ export function SetupScreen({
             </select>
           </div>
 
-          <div>
-            <label htmlFor={cityId} className="sr-only">
-              Населений пункт
-            </label>
-            <input
-              id={cityId}
-              type="text"
-              required
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder={region === 'kyiv' ? 'м. Київ' : 'Місто (напр. Ірпінь)'}
-              aria-invalid={errorText && !city.trim() ? 'true' : 'false'}
-              aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
-            />
-          </div>
+          {isQueueMode ? (
+            <div>
+              <label htmlFor={queueId} className="sr-only">
+                Черга
+              </label>
+              <select
+                id={queueId}
+                value={queue}
+                onChange={(e) => setQueue(e.target.value)}
+                className="widget-input w-full h-[24px] px-1.5 rounded-[6px] text-[10.5px] tabular-nums"
+              >
+                {STANDARD_QUEUES.map((q) => (
+                  <option key={q} value={q}>
+                    Черга {q}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label htmlFor={cityId} className="sr-only">
+                Населений пункт
+              </label>
+              <input
+                id={cityId}
+                type="text"
+                required
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder={regionMeta.cityPlaceholder}
+                aria-invalid={errorText && !city.trim() ? 'true' : 'false'}
+                aria-describedby={errorText ? errorId : undefined}
+                className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Row 2: Street + House */}
-        <div className="grid grid-cols-[1fr_68px] gap-1.5">
-          <div>
-            <label htmlFor={streetId} className="sr-only">
-              Вулиця
-            </label>
-            <input
-              id={streetId}
-              type="text"
-              required
-              value={street}
-              onChange={(e) => setStreet(e.target.value)}
-              placeholder="Вулиця (напр. Рейтарська)"
-              aria-invalid={errorText && !street.trim() ? 'true' : 'false'}
-              aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
-            />
+        {/* Row 2: Street + House (address mode) OR Label + Lookup Queue button (queue mode) */}
+        {isQueueMode ? (
+          <div className="grid grid-cols-[1fr_auto] gap-1.5">
+            <div>
+              <label htmlFor={cityId} className="sr-only">
+                Назва локації
+              </label>
+              <input
+                id={cityId}
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder={regionMeta.cityPlaceholder}
+                className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenQueueLookup(region)}
+              title="Відкрити офіційну сторінку оператора для перевірки черги"
+              className="ds-subtle-pill h-[24px] px-2 rounded-[6px] text-[9.5px] font-medium border cursor-pointer shrink-0"
+              style={{ borderColor: 'var(--border-color)' }}
+            >
+              Дізнатись чергу ↗
+            </button>
           </div>
+        ) : (
+          <div className="grid grid-cols-[1fr_68px] gap-1.5">
+            <div>
+              <label htmlFor={streetId} className="sr-only">
+                Вулиця
+              </label>
+              <input
+                id={streetId}
+                type="text"
+                required
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                placeholder="Вулиця (напр. Рейтарська)"
+                aria-invalid={errorText && !street.trim() ? 'true' : 'false'}
+                aria-describedby={errorText ? errorId : undefined}
+                className="widget-input w-full h-[24px] px-2 rounded-[6px] text-[10.5px]"
+              />
+            </div>
 
-          <div>
-            <label htmlFor={houseId} className="sr-only">
-              Будинок
-            </label>
-            <input
-              id={houseId}
-              type="text"
-              required
-              value={house}
-              onChange={(e) => setHouse(e.target.value)}
-              placeholder="Буд."
-              aria-invalid={errorText && !house.trim() ? 'true' : 'false'}
-              aria-describedby={errorText ? errorId : undefined}
-              className="widget-input w-full h-[24px] px-1.5 rounded-[6px] text-[10.5px]"
-            />
+            <div>
+              <label htmlFor={houseId} className="sr-only">
+                Будинок
+              </label>
+              <input
+                id={houseId}
+                type="text"
+                required
+                value={house}
+                onChange={(e) => setHouse(e.target.value)}
+                placeholder="Буд."
+                aria-invalid={errorText && !house.trim() ? 'true' : 'false'}
+                aria-describedby={errorText ? errorId : undefined}
+                className="widget-input w-full h-[24px] px-1.5 rounded-[6px] text-[10.5px]"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Row 3: Theme (System / Light / Dark) + Magnetic Snap Toggle */}
         <div

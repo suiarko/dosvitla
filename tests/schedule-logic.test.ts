@@ -10,6 +10,10 @@ import {
   extractQueueFromText,
   parseYasnoDaySchedule,
 } from '../src/main/providers/dtek-provider';
+import {
+  parseIvanoFrankivskSchedule,
+  parseLvivMenuSchedule,
+} from '../src/main/providers/regional-parsers';
 import { computeSnappedPosition, getWidgetGeometry } from '../src/shared/window-snap';
 
 function makeSnapshot(overrides: Partial<ScheduleSnapshot> = {}): ScheduleSnapshot {
@@ -162,7 +166,97 @@ describe('DTEK provider parsing & automatic queue extraction', () => {
     expect(extractQueueFromText('Ваша черга: 3.1')).toBe('3.1');
     expect(extractQueueFromText('Група 5.2 (ДТЕК КРЕМ)')).toBe('5.2');
     expect(extractQueueFromText('GPV1.2')).toBe('1.2');
+    expect(extractQueueFromText('Черга 17.1')).toBe('17.1');
+    expect(extractQueueFromText('Черга 50.1')).toBe('50.1');
     expect(extractQueueFromText('Немає даних про адресу')).toBeNull();
+  });
+});
+
+describe('Regional official API parsers (Lviv & Ivano-Frankivsk)', () => {
+  const now = new Date(2026, 11, 10, 12, 0, 0);
+
+  it('parses Lvivoblenergo multi-interval rawHtml schedule for selected queue', () => {
+    const snap = parseLvivMenuSchedule(
+      {
+        'hydra:member': [
+          {
+            menuItems: [
+              {
+                name: 'Today',
+                rawHtml:
+                  '<div><p><b>Графік погодинних відключень на 10.12.2026</b></p>' +
+                  '<p>Група 6.2. Електроенергії немає з 13:00 до 13:30, з 15:00 до 17:00.</p></div>',
+              },
+            ],
+          },
+        ],
+      },
+      '6.2',
+      now,
+    );
+
+    expect(snap.source).toBe('regional');
+    expect(snap.scheduleType).toBe('standard');
+    expect(snap.queueName).toBe('Черга 6.2');
+    expect(snap.outageIntervals).toEqual([
+      { startMinute: 13 * 60, endMinute: 13 * 60 + 30 },
+      { startMinute: 15 * 60, endMinute: 17 * 60 },
+    ]);
+    expect(snap.hourlySlots[13]).toBe('off');
+    expect(snap.hourlySlots[15]).toBe('off');
+    expect(snap.hourlySlots[14]).toBe('on');
+  });
+
+  it('parses Lvivoblenergo emergency shutdown notice', () => {
+    const snap = parseLvivMenuSchedule(
+      {
+        'hydra:member': [
+          {
+            menuItems: [
+              {
+                name: 'Today',
+                rawHtml: '<p>У Львівській області введено аварійні відключення.</p>',
+              },
+            ],
+          },
+        ],
+      },
+      '2.1',
+      now,
+    );
+
+    expect(snap.scheduleType).toBe('emergency');
+    expect(snap.emergency).not.toBeNull();
+  });
+
+  it('parses Prykarpattiaoblenergo (Ivano-Frankivsk) JSON schedule including midnight end', () => {
+    const snap = parseIvanoFrankivskSchedule(
+      [
+        {
+          eventDate: '10.12.2026',
+          queues: {
+            '1.1': [
+              { from: '07:00', to: '08:00', status: 1 },
+              { from: '14:30', to: '18:00', status: 1 },
+              { from: '22:00', to: '00:00', status: 1 },
+            ],
+          },
+        },
+      ],
+      '1.1',
+      now,
+    );
+
+    expect(snap.source).toBe('regional');
+    expect(snap.scheduleType).toBe('standard');
+    expect(snap.queueName).toBe('Черга 1.1');
+    expect(snap.outageIntervals).toEqual([
+      { startMinute: 7 * 60, endMinute: 8 * 60 },
+      { startMinute: 14 * 60 + 30, endMinute: 18 * 60 },
+      { startMinute: 22 * 60, endMinute: 24 * 60 },
+    ]);
+    expect(snap.hourlySlots[23]).toBe('off');
+    expect(snap.hourlySlots[9]).toBe('on');
   });
 });
 

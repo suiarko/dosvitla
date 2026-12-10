@@ -3,6 +3,7 @@ import type {
   AddressConfig,
   AppState,
   DtekApi,
+  DtekRegion,
   ThemeMode,
   UpdateMode,
 } from '../shared/types';
@@ -12,8 +13,8 @@ const api: DtekApi = {
   saveAddress: (address: AddressConfig) =>
     ipcRenderer.invoke('dtek:save-address', address) as Promise<AppState>,
   refreshNow: () => ipcRenderer.invoke('dtek:refresh-now') as Promise<AppState>,
-  openDtekQueueLookup: () =>
-    ipcRenderer.invoke('dtek:open-queue-lookup') as Promise<AppState>,
+  openDtekQueueLookup: (region?: DtekRegion) =>
+    ipcRenderer.invoke('dtek:open-queue-lookup', region) as Promise<AppState>,
   setAlwaysOnTop: (enabled: boolean) =>
     ipcRenderer.invoke('dtek:set-always-on-top', enabled) as Promise<AppState>,
   setThemeMode: (mode: ThemeMode) =>

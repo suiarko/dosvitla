@@ -58,6 +58,7 @@ export function makeAddressKey(address: AddressConfig): string {
     address.city.trim().toLowerCase(),
     address.street.trim().toLowerCase(),
     address.house.trim().toLowerCase(),
+    (address.queue ?? '').trim().toLowerCase(),
   ].join('|');
 }
 
@@ -124,7 +125,8 @@ export const appStore = {
 
   getCachedSnapshot(): ScheduleSnapshot | null {
     const cached = getStore().get('cachedSnapshot');
-    if (!cached || (cached as { source?: string }).source !== 'dtek') {
+    const source = (cached as { source?: string } | null)?.source;
+    if (!cached || (source !== 'dtek' && source !== 'regional')) {
       return null;
     }
     return cached;

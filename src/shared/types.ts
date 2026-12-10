@@ -1,30 +1,124 @@
-export type DtekRegion = 'kyiv' | 'kyiv-region';
+export type DtekRegion =
+  | 'kyiv'
+  | 'kyiv-region'
+  | 'dnipro-dtek'
+  | 'dnipro-cek'
+  | 'odesa'
+  | 'lviv'
+  | 'ivano-frankivsk';
 
-export const DTEK_REGIONS: ReadonlyArray<{
+export type RegionInputMode = 'address' | 'queue';
+
+export interface RegionMeta {
   id: DtekRegion;
   label: string;
+  shortLabel: string;
   defaultCity: string;
+  cityPlaceholder: string;
+  inputMode: RegionInputMode;
   baseUrl: string;
-}> = [
+  lookupUrl: string;
+}
+
+export const STANDARD_QUEUES: readonly string[] = [
+  '1.1',
+  '1.2',
+  '2.1',
+  '2.2',
+  '3.1',
+  '3.2',
+  '4.1',
+  '4.2',
+  '5.1',
+  '5.2',
+  '6.1',
+  '6.2',
+];
+
+export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
   {
     id: 'kyiv',
     label: 'м. Київ (ДТЕК КЕМ)',
+    shortLabel: 'м. Київ',
     defaultCity: 'м. Київ',
+    cityPlaceholder: 'м. Київ',
+    inputMode: 'address',
     baseUrl: 'https://www.dtek-kem.com.ua',
+    lookupUrl: 'https://www.dtek-kem.com.ua/ua/shutdowns',
   },
   {
     id: 'kyiv-region',
-    label: 'Київська область (ДТЕК КРЕМ)',
+    label: 'Київська обл. (ДТЕК КРЕМ)',
+    shortLabel: 'Київська обл.',
     defaultCity: '',
+    cityPlaceholder: 'Місто (напр. Ірпінь)',
+    inputMode: 'address',
     baseUrl: 'https://www.dtek-krem.com.ua',
+    lookupUrl: 'https://www.dtek-krem.com.ua/ua/shutdowns',
+  },
+  {
+    id: 'dnipro-dtek',
+    label: 'Дніпропетровська обл. (ДТЕК)',
+    shortLabel: 'Дніпро (ДТЕК)',
+    defaultCity: 'м. Дніпро',
+    cityPlaceholder: 'Місто (напр. Дніпро)',
+    inputMode: 'address',
+    baseUrl: 'https://www.dtek-dnem.com.ua',
+    lookupUrl: 'https://www.dtek-dnem.com.ua/ua/shutdowns',
+  },
+  {
+    id: 'dnipro-cek',
+    label: 'Дніпропетровська обл. (ЦЕК)',
+    shortLabel: 'Дніпро (ЦЕК)',
+    defaultCity: 'м. Дніпро',
+    cityPlaceholder: 'Місто (напр. Дніпро)',
+    inputMode: 'address',
+    baseUrl: 'https://cek.dp.ua',
+    lookupUrl: 'https://static.yasno.ua/dnipro/outages',
+  },
+  {
+    id: 'odesa',
+    label: 'Одеська обл. (ДТЕК ОЕМ)',
+    shortLabel: 'Одеська обл.',
+    defaultCity: 'м. Одеса',
+    cityPlaceholder: 'Місто (напр. Одеса)',
+    inputMode: 'address',
+    baseUrl: 'https://www.dtek-oem.com.ua',
+    lookupUrl: 'https://www.dtek-oem.com.ua/ua/shutdowns',
+  },
+  {
+    id: 'lviv',
+    label: 'Львівська обл. (Львівобленерго)',
+    shortLabel: 'Львівська обл.',
+    defaultCity: 'м. Львів',
+    cityPlaceholder: 'Назва (напр. м. Львів)',
+    inputMode: 'queue',
+    baseUrl: 'https://poweron.loe.lviv.ua',
+    lookupUrl: 'https://poweron.loe.lviv.ua/',
+  },
+  {
+    id: 'ivano-frankivsk',
+    label: 'Івано-Франківська обл. (Прикарпаття)',
+    shortLabel: 'Івано-Франківськ',
+    defaultCity: 'м. Івано-Франківськ',
+    cityPlaceholder: 'Назва (напр. Івано-Франківськ)',
+    inputMode: 'queue',
+    baseUrl: 'https://svitlo.oe.if.ua',
+    lookupUrl: 'https://svitlo.oe.if.ua/',
   },
 ];
+
+export function getRegionMeta(region: DtekRegion): RegionMeta {
+  return DTEK_REGIONS.find((r) => r.id === region) ?? DTEK_REGIONS[0];
+}
 
 export interface AddressConfig {
   region: DtekRegion;
   city: string;
   street: string;
   house: string;
+  /** Explicit queue (e.g. "1.1".."6.2") for queue-based regional oblenergos */
+  queue?: string;
 }
 
 export type HourSlotStatus = 'on' | 'off' | 'maybe';
@@ -54,11 +148,11 @@ export interface ScheduleSnapshot {
   outageIntervals: OutageInterval[];
   /** Non-null when emergency / unscheduled outages override the schedule */
   emergency: EmergencyInfo | null;
-  /** Automatically resolved DTEK queue label, e.g. "Черга 3.1" */
+  /** Automatically resolved or selected queue label, e.g. "Черга 3.1" */
   queueName?: string;
   /** ISO string of last successful fetch */
   fetchedAt: string;
-  source: 'dtek';
+  source: 'dtek' | 'regional';
 }
 
 export type PowerState = 'power_on' | 'power_off' | 'emergency';
@@ -122,7 +216,7 @@ export interface DtekApi {
   getState: () => Promise<AppState>;
   saveAddress: (address: AddressConfig) => Promise<AppState>;
   refreshNow: () => Promise<AppState>;
-  openDtekQueueLookup: () => Promise<AppState>;
+  openDtekQueueLookup: (region?: DtekRegion) => Promise<AppState>;
   setAlwaysOnTop: (enabled: boolean) => Promise<AppState>;
   setThemeMode: (mode: ThemeMode) => Promise<AppState>;
   setSnapEnabled: (enabled: boolean) => Promise<AppState>;

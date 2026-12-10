@@ -2,9 +2,10 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, nativeTheme, screen } from 'electron';
 import { deriveStatus } from '../shared/schedule-logic';
 import {
-  DTEK_REGIONS,
+  getRegionMeta,
   type AddressConfig,
   type AppState,
+  type DtekRegion,
   type ThemeMode,
   type UpdateMode,
 } from '../shared/types';
@@ -155,20 +156,27 @@ async function refreshSchedule(allowOpenLookup = false): Promise<AppState> {
  * requests. Once the user looks up their address on DTEK's page, DoSvitla reads the
  * displayed queue automatically, saves it, closes the helper window, and refreshes.
  */
-function openOfficialDtekQueueWindow(address: AddressConfig): void {
+function openOfficialDtekQueueWindow(
+  address: AddressConfig | null,
+  overrideRegion?: DtekRegion,
+): void {
   if (lookupWindow && !lookupWindow.isDestroyed()) {
     lookupWindow.show();
     lookupWindow.focus();
     return;
   }
 
-  const regionMeta = DTEK_REGIONS.find((r) => r.id === address.region);
-  const url = `${regionMeta?.baseUrl ?? 'https://www.dtek-krem.com.ua'}/ua/shutdowns`;
+  const targetRegion = overrideRegion ?? address?.region ?? 'kyiv-region';
+  const regionMeta = getRegionMeta(targetRegion);
+  const url = regionMeta.lookupUrl;
+  const shouldAutoCapture = Boolean(address && address.region === targetRegion && regionMeta.inputMode === 'address');
 
   lookupWindow = new BrowserWindow({
     width: 560,
     height: 700,
-    title: `ДоСвітла — Визначення черги (${address.city}, ${address.street}, ${address.house})`,
+    title: address && shouldAutoCapture
+      ? `ДоСвітла — Визначення черги (${address.city}, ${address.street}, ${address.house})`
+      : `ДоСвітла — Пошук черги (${regionMeta.shortLabel})`,
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -187,32 +195,34 @@ function openOfficialDtekQueueWindow(address: AddressConfig): void {
     }
   };
 
-  lookupWindow.webContents.on('did-finish-load', () => {
-    stopWatcher();
-    watcher = setInterval(async () => {
-      if (!lookupWindow || lookupWindow.isDestroyed() || captured) {
-        stopWatcher();
-        return;
-      }
-      try {
-        const visibleText = (await lookupWindow.webContents.executeJavaScript(
-          'document.body ? document.body.innerText : ""',
-        )) as string;
-        const detected = extractQueueFromText(visibleText);
-        if (detected) {
-          captured = true;
+  if (shouldAutoCapture && address) {
+    lookupWindow.webContents.on('did-finish-load', () => {
+      stopWatcher();
+      watcher = setInterval(async () => {
+        if (!lookupWindow || lookupWindow.isDestroyed() || captured) {
           stopWatcher();
-          appStore.setResolvedQueue(address, detected);
-          runtimeState.needsQueueDiscovery = false;
-          lookupWindow.close();
-          await refreshSchedule(false);
-          showWindow();
+          return;
         }
-      } catch {
-        // Page navigating; retry on next tick
-      }
-    }, 1500);
-  });
+        try {
+          const visibleText = (await lookupWindow.webContents.executeJavaScript(
+            'document.body ? document.body.innerText : ""',
+          )) as string;
+          const detected = extractQueueFromText(visibleText);
+          if (detected) {
+            captured = true;
+            stopWatcher();
+            appStore.setResolvedQueue(address, detected);
+            runtimeState.needsQueueDiscovery = false;
+            lookupWindow.close();
+            await refreshSchedule(false);
+            showWindow();
+          }
+        } catch {
+          // Page navigating; retry on next tick
+        }
+      }, 1500);
+    });
+  }
 
   lookupWindow.on('closed', () => {
     stopWatcher();
@@ -373,6 +383,7 @@ function registerIpcHandlers(): void {
       city: address.city.trim(),
       street: address.street.trim(),
       house: address.house.trim(),
+      ...(address.queue?.trim() ? { queue: address.queue.trim() } : {}),
     };
     runtimeState.address = cleaned;
     appStore.setAddress(cleaned);
@@ -381,10 +392,8 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('dtek:refresh-now', async () => refreshSchedule(false));
 
-  ipcMain.handle('dtek:open-queue-lookup', async () => {
-    if (runtimeState.address) {
-      openOfficialDtekQueueWindow(runtimeState.address);
-    }
+  ipcMain.handle('dtek:open-queue-lookup', async (_event, region?: DtekRegion) => {
+    openOfficialDtekQueueWindow(runtimeState.address, region);
     return { ...runtimeState };
   });
 
