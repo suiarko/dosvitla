@@ -243,7 +243,7 @@ function startSchedulers(): void {
   }, TICK_INTERVAL_MS);
 }
 
-app.setAppUserModelId('com.dtek.outage.widget');
+app.setAppUserModelId('com.dosvitla.widget');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {

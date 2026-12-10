@@ -4,13 +4,6 @@ import type { DerivedStatus, PowerState, UpdateState } from '../shared/types';
 
 type TrayTone = PowerState | 'idle';
 
-const TONE_RGB: Record<TrayTone, [number, number, number]> = {
-  power_on: [34, 197, 94],
-  power_off: [239, 68, 68],
-  emergency: [249, 115, 22],
-  idle: [148, 163, 184],
-};
-
 // Precomputed CRC32 table for minimal dependency-free PNG encoding
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -41,27 +34,87 @@ function pngChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-function createDotPng(rgb: [number, number, number], size = 32): Buffer {
-  const [r, g, b] = rgb;
+/**
+ * Generates a crisp 32x32 (@2x for 16x16) monochrome DoSvitla Menu Bar / System Tray glyph:
+ * - power_on: solid rising sun semicircle above a horizon line
+ * - power_off: outline rising arc (hollow) above a horizon line
+ * - emergency: bold ring with exclamation bar
+ * - idle: horizon line with small dawn dot
+ *
+ * Uses black RGB with alpha on macOS (`setTemplateImage(true)` lets macOS adapt to light/dark bars)
+ * and crisp white RGB on Windows dark taskbar.
+ */
+function createMonochromeTrayPng(tone: TrayTone, size = 32): Buffer {
+  const isMac = process.platform === 'darwin';
+  const [r, g, b] = isMac ? [0, 0, 0] : [255, 255, 255];
   const raw = Buffer.alloc((size * 4 + 1) * size);
-  const center = (size - 1) / 2;
-  const radius = size * 0.34;
+  const cx = (size - 1) / 2;
+  const horizonY = size * 0.68;
 
   for (let y = 0; y < size; y++) {
     const rowStart = y * (size * 4 + 1);
-    raw[rowStart] = 0; // filter type None
+    raw[rowStart] = 0;
     for (let x = 0; x < size; x++) {
-      const dx = x - center;
-      const dy = y - center;
-      const dist = Math.hypot(dx, dy);
-      const px = rowStart + 1 + x * 4;
+      let alpha = 0;
 
-      if (dist <= radius + 1.2) {
-        const edgeAlpha = dist <= radius - 0.5 ? 1 : Math.max(0, 1 - (dist - (radius - 0.5)) / 1.7);
+      // Crisp horizon bar (shared dawn motif across power_on / power_off / idle)
+      if (tone !== 'emergency') {
+        const onHorizonY = Math.abs(y - horizonY) <= 1.3;
+        const onHorizonX = Math.abs(x - cx) <= size * 0.36;
+        if (onHorizonY && onHorizonX) {
+          alpha = Math.max(alpha, 1);
+        }
+      }
+
+      if (tone === 'power_on') {
+        // Solid rising sun semicircle above the horizon
+        const dy = horizonY - 2.2 - y;
+        const dx = x - cx;
+        const dist = Math.hypot(dx, dy);
+        const radius = size * 0.25;
+        if (dy >= 0 && dist <= radius + 0.8) {
+          const edge = dist <= radius - 0.5 ? 1 : Math.max(0, 1 - (dist - (radius - 0.5)) / 1.3);
+          alpha = Math.max(alpha, edge);
+        }
+      } else if (tone === 'power_off') {
+        // Hollow semicircle arc (light off) above the horizon
+        const dy = horizonY - 2.2 - y;
+        const dx = x - cx;
+        const dist = Math.hypot(dx, dy);
+        const radius = size * 0.25;
+        if (dy >= 0 && Math.abs(dist - radius) <= 1.5) {
+          alpha = Math.max(alpha, 0.9);
+        }
+      } else if (tone === 'emergency') {
+        // Bold monochrome alert circle with "!" inside
+        const dx = x - cx;
+        const dy = y - (size - 1) / 2;
+        const dist = Math.hypot(dx, dy);
+        const outerR = size * 0.38;
+        if (Math.abs(dist - outerR) <= 1.6) {
+          alpha = Math.max(alpha, 1);
+        }
+        // Exclamation stem + dot
+        if (Math.abs(dx) <= 1.3 && y >= size * 0.28 && y <= size * 0.55) {
+          alpha = Math.max(alpha, 1);
+        }
+        if (Math.hypot(dx, y - size * 0.68) <= 1.7) {
+          alpha = Math.max(alpha, 1);
+        }
+      } else {
+        // Idle: tiny dot above horizon
+        const dist = Math.hypot(x - cx, y - (horizonY - 5));
+        if (dist <= 2.4) {
+          alpha = Math.max(alpha, 0.9);
+        }
+      }
+
+      if (alpha > 0) {
+        const px = rowStart + 1 + x * 4;
         raw[px] = r;
         raw[px + 1] = g;
         raw[px + 2] = b;
-        raw[px + 3] = Math.round(edgeAlpha * 255);
+        raw[px + 3] = Math.round(Math.min(1, alpha) * 255);
       }
     }
   }
@@ -89,12 +142,15 @@ function getTrayIcon(tone: TrayTone): NativeImage {
   const existing = iconCache.get(tone);
   if (existing) return existing;
 
-  const png = createDotPng(TONE_RGB[tone], 32);
+  const png = createMonochromeTrayPng(tone, 32);
   const img = nativeImage.createFromBuffer(png, {
     width: 16,
     height: 16,
     scaleFactor: 2,
   });
+  if (process.platform === 'darwin') {
+    img.setTemplateImage(true);
+  }
   iconCache.set(tone, img);
   return img;
 }
@@ -115,10 +171,10 @@ export class StatusTray {
   constructor(callbacks: TrayCallbacks) {
     this.callbacks = callbacks;
     this.tray = new Tray(getTrayIcon('idle'));
-    this.tray.setToolTip('ДТЕК Віджет');
+    this.tray.setToolTip('ДоСвітла (DoSvitla)');
 
     if (process.platform === 'darwin') {
-      this.tray.setTitle(' ДТЕК');
+      this.tray.setTitle(' ДоСвітла');
     }
 
     this.tray.on('click', () => {
@@ -138,8 +194,10 @@ export class StatusTray {
     this.tray.setImage(getTrayIcon(tone));
 
     const offlineTag = isOffline ? ' [Офлайн]' : '';
-    const title = status ? `${status.trayTitle}${isOffline ? ' !' : ''}` : 'Налаштуйте';
-    const tooltip = status ? `${status.trayTooltip}${offlineTag}` : 'ДТЕК Віджет — вкажіть адресу';
+    const title = status ? `${status.trayTitle}${isOffline ? ' !' : ''}` : 'ДоСвітла';
+    const tooltip = status
+      ? `${status.trayTooltip.replace(/^ДТЕК:/, 'ДоСвітла:')}${offlineTag}`
+      : 'ДоСвітла — вкажіть адресу';
 
     this.tray.setToolTip(tooltip);
     if (process.platform === 'darwin') {

@@ -1,27 +1,49 @@
-# ⚡ DTEK Widget (ДТЕК Віджет)
+# ДоСвітла (DoSvitla)
 
-Легкий десктопний віджет (macOS / Windows) для відстеження відключень світла ДТЕК (Київ та Київська область) із системними push-сповіщеннями.
+Легкий десктопний віджет для macOS та Windows, який відстежує графіки відключень електроенергії ДТЕК і завчасно попереджає про зміни.
 
 ## Можливості
-- **Компактне вікно 320×220 px** із закріпленням поверх усіх вікон (`Always on Top`) та згортанням у Menu Bar / System Tray.
-- **3 стани:** 🟢 Світло є (таймер до вимкнення), 🔴 Світла немає (час відновлення + зворотний відлік), 🟠 Аварія / Екстрені відключення.
-- **24-годинна смужка графіка** на сьогодні + офлайн-кеш.
-- **Системні Push-сповіщення** за 30 хв, 10 хв до відключення та миттєво при аварії (із захистом від дублів).
-- **Реальні дані:** м. Київ (YASNO / ДТЕК КЕМ — автовизначення черги за адресою) та Київська область (ДТЕК КРЕМ — за обраною чергою `1.1–6.2`).
-- **Оновлення програми:** автоматичний або ручний режим через GitHub Releases.
+- **Одноразове налаштування:** вкажіть регіон та адресу один раз — віджет автоматично перевіряє оновлення у фоні.
+- **Статус завжди перед очима:** компактне вікно з режимом «Поверх усіх вікон» (*Always on Top*) та таймер у Menu Bar / System Tray.
+- **24-годинна шкала:** наочний графік на поточну добу з часом наступного відключення або орієнтовного ввімкнення.
+- **Аварійний режим:** окреме попередження, якщо графіки тимчасово не діють через аварію чи екстрені відключення, із зазначенням причини та часу відновлення.
+- **Push-сповіщення:** нативні сповіщення ОС за 30 та 10 хвилин до відключення без дублювання.
+- **Робота офлайн:** якщо зник інтернет або сайт ДТЕК не відповідає, віджет показує останній кешований графік із часом оновлення.
+- **Оновлення додатку:** автоматичний або ручний режим перевірки оновлень через GitHub Releases.
 
-## Встановлення (для користувачів)
-Завантажте останній реліз на сторінці [Releases](https://github.com/suiarko/DTEK_vidget/releases):
-- **macOS (Apple Silicon):** `DTEK-Widget-*-mac-arm64.dmg`  
-  *Перший запуск без Apple Developer підпису:* правий клік по програмі → **Відкрити** (або *Системні параметри → Конфіденційність і безпека → Все одно відкрити*).
-- **Windows (x64):** `DTEK-Widget-*-win-x64.exe` (або портативний `.zip`)  
-  *Перший запуск:* у SmartScreen натисніть **«Докладніше» → «Виконати все одно»**.
+## Встановлення
+Завантажте актуальний інсталятор для вашої ОС на сторінці [Releases](../../releases).
 
-## Розробка
+> **Примітка для macOS:** якщо система блокує запуск непідписаного додатку, натисніть правою кнопкою на `DoSvitla.app` → **Відкрити** (або дозвольте запуск у *Системні параметри → Приватність і безпека*).
+
+## Запуск для розробки
 ```bash
 npm install
-npm run dev        # запуск у dev-режимі (є Mock-панель для тесту UI та push)
-npm test           # юніт-тести
-npm run dist:mac   # збірка macOS .dmg
-npm run dist:win   # збірка Windows .exe (на Windows або через GitHub Actions)
+npm run dev
+```
+
+---
+
+# DoSvitla
+
+A lightweight desktop widget for macOS and Windows that monitors DTEK power outage schedules (Ukraine) and sends native push notifications ahead of changes.
+
+## Features
+- **One-Time Setup:** enter your region and address once; the widget polls for updates in the background.
+- **Always Visible:** compact window with an *Always on Top* toggle and a live status timer in the Menu Bar / System Tray.
+- **24-Hour Timeline:** clear daily overview with a countdown to the next outage or estimated power restoration.
+- **Emergency Mode:** highlights unscheduled or emergency outages with the official reason and estimated restoration time when available.
+- **Native Notifications:** OS push alerts 30 and 10 minutes before scheduled outages, with deduplication.
+- **Offline Fallback:** displays the last cached schedule with a timestamp if the connection drops or the DTEK site is unreachable.
+- **App Updates:** supports both automatic and manual update checks via GitHub Releases.
+
+## Installation
+Download the latest installer for macOS or Windows from the [Releases](../../releases) page.
+
+> **macOS note:** if Gatekeeper blocks an unsigned build, right-click `DoSvitla.app` → **Open** (or allow it under *System Settings → Privacy & Security*).
+
+## Development
+```bash
+npm install
+npm run dev
 ```

@@ -95,11 +95,11 @@ export class AppUpdater {
 
       if (Notification.isSupported()) {
         const n = new Notification({
-          title: `Доступне оновлення v${info.version}`,
+          title: `Доступне оновлення ДоСвітла v${info.version}`,
           body:
             this.state.mode === 'auto' && process.platform !== 'darwin'
               ? 'Завантаження розпочато у фоні.'
-              : 'Натисніть, щоб оновити DTEK Widget.',
+              : 'Натисніть, щоб оновити ДоСвітла.',
         });
         n.on('click', () => this.onNotifyClick());
         n.show();
@@ -192,7 +192,7 @@ export class AppUpdater {
       const res = await fetch(`https://api.github.com/repos/${repo.owner}/${repo.repo}/releases/latest`, {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'DTEK-Widget-Updater',
+          'User-Agent': 'DoSvitla-Updater',
         },
       });
 
@@ -228,7 +228,7 @@ export class AppUpdater {
 
         if (!manual && Notification.isSupported()) {
           const n = new Notification({
-            title: `Доступне оновлення DTEK Widget v${latestVersion}`,
+            title: `Доступне оновлення ДоСвітла v${latestVersion}`,
             body: 'Натисніть, щоб завантажити нову версію.',
           });
           n.on('click', () => {

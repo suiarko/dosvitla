@@ -113,9 +113,9 @@ export function SetupScreen({
             style={{ backgroundColor: 'var(--dtek-yellow)', color: 'var(--dtek-ink)' }}
             aria-hidden="true"
           >
-            ⚡
+            ☀
           </span>
-          <span>{canCancel ? 'Налаштування ДТЕК' : 'ДТЕК Віджет'}</span>
+          <span>{canCancel ? 'ДоСвітла · Налаштування' : 'ДоСвітла'}</span>
         </div>
 
         <div className="no-drag flex items-center gap-1">
