@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  /* DTEK Brand Tokens */
+  --dtek-yellow: #ffd100;
+  --dtek-yellow-hover: #f2c400;
+  --dtek-yellow-active: #dfb300;
+  --dtek-ink: #161618;
+
+  --surface-bg-light: #f6f6f3;
+  --surface-bg-dark: #161618;
+  --surface-card-light: #ffffff;
+  --surface-card-dark: #222226;
+  --surface-subtle-light: #e7e7e2;
+  --surface-subtle-dark: #2e2e34;
+  --text-primary-light: #161618;
+  --text-primary-dark: #f8f8f6;
+  --text-muted-light: #5c5c63;
+  --text-muted-dark: #a1a1aa;
+  --border-light: rgba(22, 22, 24, 0.12);
+  --border-dark: rgba(255, 209, 0, 0.16);
+
+  --surface-bg: var(--surface-bg-light);
+  --surface-card: var(--surface-card-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-muted: var(--text-muted-light);
+  --border-color: var(--border-light);
+
+  @media (prefers-color-scheme: dark) {
+    --surface-bg: var(--surface-bg-dark);
+    --surface-card: var(--surface-card-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-muted: var(--text-muted-dark);
+    --border-color: var(--border-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --surface-bg: light-dark(var(--surface-bg-light), var(--surface-bg-dark));
+    --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --border-color: light-dark(var(--border-light), var(--border-dark));
+  }
+
+  accent-color: var(--dtek-yellow);
+}
+
+html,
+body,
+#root {
+  width: 320px;
+  height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dtek-accent-strip {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #ffd100 0%, #ffdf4d 55%, #f59e0b 100%);
+}
+
+.dtek-btn-primary {
+  background-color: var(--dtek-yellow);
+  color: var(--dtek-ink);
+  font-weight: 600;
+}
+
+.dtek-btn-primary:hover:not(:disabled) {
+  background-color: var(--dtek-yellow-hover);
+}
+
+.dtek-btn-primary:active:not(:disabled) {
+  background-color: var(--dtek-yellow-active);
+}
+
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.widget-input {
+  background-color: var(--surface-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.widget-input:focus {
+  outline: 2px solid var(--dtek-yellow);
+  outline-offset: -1px;
+}
+
+.widget-input:user-invalid {
+  border-color: #ef4444;
+}
