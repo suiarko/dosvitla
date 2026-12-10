@@ -108,13 +108,24 @@ export function SetupScreen({
         style={{ borderColor: 'var(--border-color)' }}
       >
         <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-tight">
-          <span
-            className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] text-[9px] font-black"
-            style={{ backgroundColor: 'var(--dtek-yellow)', color: 'var(--dtek-ink)' }}
+          <svg
+            viewBox="0 0 64 64"
+            className="w-4 h-4 shrink-0 rounded-[4px]"
+            fill="none"
             aria-hidden="true"
           >
-            ☀
-          </span>
+            <rect width="64" height="64" rx="14" fill="#18181B" />
+            <g stroke="#F5C542" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="10" y1="40" x2="54" y2="40" strokeWidth="3.8" />
+              <line x1="20" y1="47" x2="44" y2="47" strokeWidth="3" strokeOpacity="0.6" />
+              <path d="M 21 40 A 11 11 0 0 1 43 40" strokeWidth="3.8" />
+              <line x1="32" y1="23" x2="32" y2="16" strokeWidth="3.5" />
+              <line x1="20" y1="28" x2="15.5" y2="23.5" strokeWidth="3.5" />
+              <line x1="44" y1="28" x2="48.5" y2="23.5" strokeWidth="3.5" />
+              <line x1="15.6" y1="35.6" x2="9.8" y2="34" strokeWidth="3.5" />
+              <line x1="48.4" y1="35.6" x2="54.2" y2="34" strokeWidth="3.5" />
+            </g>
+          </svg>
           <span>{canCancel ? 'ДоСвітла · Налаштування' : 'ДоСвітла'}</span>
         </div>
 

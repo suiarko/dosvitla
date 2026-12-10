@@ -34,78 +34,90 @@ function pngChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
+function distToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function strokeAlpha(dist: number, halfWidth: number): number {
+  if (dist <= halfWidth - 0.4) return 1;
+  if (dist >= halfWidth + 0.6) return 0;
+  return 1 - (dist - (halfWidth - 0.4));
+}
+
 /**
- * Generates a crisp 32x32 (@2x for 16x16) monochrome DoSvitla Menu Bar / System Tray glyph:
- * - power_on: solid rising sun semicircle above a horizon line
- * - power_off: outline rising arc (hollow) above a horizon line
- * - emergency: bold ring with exclamation bar
- * - idle: horizon line with small dawn dot
- *
- * Uses black RGB with alpha on macOS (`setTemplateImage(true)` lets macOS adapt to light/dark bars)
- * and crisp white RGB on Windows dark taskbar.
+ * Generates a crisp 32x32 (@2x for 16x16) monochrome DoSvitla Menu Bar / System Tray glyph
+ * matching the official DoSvitla_logo.svg geometry:
+ * - power_on: rising sun arc + 5 dawn rays + double horizon line
+ * - power_off: horizon line + dim hollow arc (no rays)
+ * - emergency: bold alert circle with "!"
+ * - idle: horizon line + dawn arc
  */
 function createMonochromeTrayPng(tone: TrayTone, size = 32): Buffer {
   const isMac = process.platform === 'darwin';
   const [r, g, b] = isMac ? [0, 0, 0] : [255, 255, 255];
   const raw = Buffer.alloc((size * 4 + 1) * size);
-  const cx = (size - 1) / 2;
-  const horizonY = size * 0.68;
+  const scale = size / 64;
+
+  // Rays in 64x64 SVG coordinate space from DoSvitla_logo.svg
+  const rays: Array<[number, number, number, number]> = [
+    [32, 23, 32, 14],
+    [20, 28, 14.5, 22.5],
+    [44, 28, 49.5, 22.5],
+    [15.6, 35.6, 8.5, 33.5],
+    [48.4, 35.6, 55.5, 33.5],
+  ];
 
   for (let y = 0; y < size; y++) {
     const rowStart = y * (size * 4 + 1);
     raw[rowStart] = 0;
+    const sy = y / scale;
+
     for (let x = 0; x < size; x++) {
+      const sx = x / scale;
       let alpha = 0;
 
-      // Crisp horizon bar (shared dawn motif across power_on / power_off / idle)
-      if (tone !== 'emergency') {
-        const onHorizonY = Math.abs(y - horizonY) <= 1.3;
-        const onHorizonX = Math.abs(x - cx) <= size * 0.36;
-        if (onHorizonY && onHorizonX) {
-          alpha = Math.max(alpha, 1);
-        }
-      }
-
-      if (tone === 'power_on') {
-        // Solid rising sun semicircle above the horizon
-        const dy = horizonY - 2.2 - y;
-        const dx = x - cx;
+      if (tone === 'emergency') {
+        const dx = sx - 32;
+        const dy = sy - 32;
         const dist = Math.hypot(dx, dy);
-        const radius = size * 0.25;
-        if (dy >= 0 && dist <= radius + 0.8) {
-          const edge = dist <= radius - 0.5 ? 1 : Math.max(0, 1 - (dist - (radius - 0.5)) / 1.3);
-          alpha = Math.max(alpha, edge);
-        }
-      } else if (tone === 'power_off') {
-        // Hollow semicircle arc (light off) above the horizon
-        const dy = horizonY - 2.2 - y;
-        const dx = x - cx;
-        const dist = Math.hypot(dx, dy);
-        const radius = size * 0.25;
-        if (dy >= 0 && Math.abs(dist - radius) <= 1.5) {
-          alpha = Math.max(alpha, 0.9);
-        }
-      } else if (tone === 'emergency') {
-        // Bold monochrome alert circle with "!" inside
-        const dx = x - cx;
-        const dy = y - (size - 1) / 2;
-        const dist = Math.hypot(dx, dy);
-        const outerR = size * 0.38;
-        if (Math.abs(dist - outerR) <= 1.6) {
-          alpha = Math.max(alpha, 1);
-        }
-        // Exclamation stem + dot
-        if (Math.abs(dx) <= 1.3 && y >= size * 0.28 && y <= size * 0.55) {
-          alpha = Math.max(alpha, 1);
-        }
-        if (Math.hypot(dx, y - size * 0.68) <= 1.7) {
-          alpha = Math.max(alpha, 1);
-        }
+        alpha = Math.max(alpha, strokeAlpha(Math.abs(dist - 22), 2.4));
+        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 32, 18, 32, 36), 2.4));
+        alpha = Math.max(alpha, strokeAlpha(Math.hypot(sx - 32, sy - 44), 2.6));
       } else {
-        // Idle: tiny dot above horizon
-        const dist = Math.hypot(x - cx, y - (horizonY - 5));
-        if (dist <= 2.4) {
-          alpha = Math.max(alpha, 0.9);
+        // Main horizon line (10,40 -> 54,40)
+        alpha = Math.max(alpha, strokeAlpha(distToSegment(sx, sy, 8, 42, 56, 42), 2.2));
+        // Secondary subtle horizon line (20,48 -> 44,48)
+        alpha = Math.max(
+          alpha,
+          0.55 * strokeAlpha(distToSegment(sx, sy, 18, 50, 46, 50), 1.9),
+        );
+
+        // Rising sun semicircle arc centered at (32, 42), radius 11.5
+        if (sy <= 42) {
+          const arcDist = Math.abs(Math.hypot(sx - 32, sy - 42) - 11.5);
+          const arcStrength = tone === 'power_off' ? 0.55 : 1;
+          alpha = Math.max(alpha, arcStrength * strokeAlpha(arcDist, 2.2));
+        }
+
+        // 5 dawn rays when power is ON
+        if (tone === 'power_on') {
+          for (const [x1, y1, x2, y2] of rays) {
+            alpha = Math.max(
+              alpha,
+              strokeAlpha(distToSegment(sx, sy, x1, y1 + 2, x2, y2 + 2), 2.1),
+            );
+          }
         }
       }
 
