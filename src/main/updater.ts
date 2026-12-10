@@ -213,10 +213,14 @@ export class AppUpdater {
       const latestVersion = latestTag.replace(/^v/i, '');
 
       if (latestVersion && isNewerVersion(latestVersion, this.state.currentVersion)) {
-        const preferredAsset = release.assets?.find((a) => {
-          const name = (a.name ?? '').toLowerCase();
-          return process.platform === 'darwin' ? name.endsWith('.dmg') : name.endsWith('.exe');
-        });
+        const preferredAsset =
+          process.platform === 'darwin'
+            ? (release.assets?.find((a) => {
+                const name = (a.name ?? '').toLowerCase();
+                return name.endsWith('.dmg') && name.includes(process.arch.toLowerCase());
+              }) ??
+              release.assets?.find((a) => (a.name ?? '').toLowerCase().endsWith('.dmg')))
+            : release.assets?.find((a) => (a.name ?? '').toLowerCase().endsWith('.exe'));
         const releaseUrl = preferredAsset?.browser_download_url ?? release.html_url;
 
         this.patchState({
