@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { createWriteStream, existsSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { app, Notification, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
@@ -54,6 +54,9 @@ export class AppUpdater {
   private startupTimer: NodeJS.Timeout | null = null;
   private intervalTimer: NodeJS.Timeout | null = null;
   private initialized = false;
+  private downloadedAssetPath: string | null = null;
+  private downloadedAssetName: string | null = null;
+  private downloadingMac = false;
 
   constructor(onChange: (state: UpdateState) => void, onNotifyClick: () => void) {
     this.onChange = onChange;
@@ -222,7 +225,9 @@ export class AppUpdater {
               release.assets?.find((a) => (a.name ?? '').toLowerCase().endsWith('.dmg')))
             : release.assets?.find((a) => (a.name ?? '').toLowerCase().endsWith('.exe'));
         const releaseUrl = preferredAsset?.browser_download_url ?? release.html_url;
+        const assetName = preferredAsset?.name;
 
+        this.downloadedAssetName = assetName ?? null;
         this.patchState({
           status: 'available',
           availableVersion: latestVersion,
@@ -230,7 +235,14 @@ export class AppUpdater {
           message: `Доступна v${latestVersion}`,
         });
 
-        if (!manual && Notification.isSupported()) {
+        if (
+          process.platform === 'darwin' &&
+          this.state.mode === 'auto' &&
+          releaseUrl &&
+          assetName?.toLowerCase().endsWith('.dmg')
+        ) {
+          void this.downloadMacDmg(releaseUrl, assetName, latestVersion, false);
+        } else if (!manual && Notification.isSupported()) {
           const n = new Notification({
             title: `Доступне оновлення ДоСвітла v${latestVersion}`,
             body: 'Натисніть, щоб завантажити нову версію.',
@@ -263,11 +275,30 @@ export class AppUpdater {
 
   async installOrDownloadUpdate(): Promise<void> {
     if (this.state.status === 'downloaded') {
+      if (process.platform === 'darwin' && this.downloadedAssetPath && existsSync(this.downloadedAssetPath)) {
+        const openError = await shell.openPath(this.downloadedAssetPath);
+        if (openError) {
+          shell.showItemInFolder(this.downloadedAssetPath);
+        }
+        return;
+      }
       autoUpdater.quitAndInstall(false, true);
       return;
     }
 
     if (this.state.status === 'available') {
+      if (
+        process.platform === 'darwin' &&
+        this.state.releaseUrl &&
+        this.state.releaseUrl.toLowerCase().endsWith('.dmg') &&
+        this.state.availableVersion
+      ) {
+        const fileName =
+          this.downloadedAssetName ?? `DoSvitla-${this.state.availableVersion}-mac-${process.arch}.dmg`;
+        await this.downloadMacDmg(this.state.releaseUrl, fileName, this.state.availableVersion, true);
+        return;
+      }
+
       const hasUpdateYml =
         app.isPackaged && existsSync(path.join(process.resourcesPath ?? '', 'app-update.yml'));
 
@@ -283,6 +314,121 @@ export class AppUpdater {
       if (this.state.releaseUrl) {
         await shell.openExternal(this.state.releaseUrl);
       }
+    }
+  }
+
+  private async downloadMacDmg(
+    url: string,
+    fileName: string,
+    version: string,
+    openWhenDone: boolean,
+  ): Promise<void> {
+    if (this.downloadingMac) return;
+    this.downloadingMac = true;
+
+    const downloadsDir = app.getPath('downloads');
+    const safeName = path.basename(fileName);
+    const destPath = path.join(downloadsDir, safeName);
+    const tmpPath = `${destPath}.part`;
+
+    try {
+      if (existsSync(destPath)) {
+        this.downloadedAssetPath = destPath;
+        this.patchState({
+          status: 'downloaded',
+          availableVersion: version,
+          downloadPercent: 100,
+          message: `Готово до встановлення v${version}`,
+        });
+        if (openWhenDone) {
+          const openError = await shell.openPath(destPath);
+          if (openError) shell.showItemInFolder(destPath);
+        }
+        return;
+      }
+
+      this.patchState({
+        status: 'downloading',
+        downloadPercent: 0,
+        message: 'Завантаження 0%',
+      });
+
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'DoSvitla-Updater' },
+      });
+      if (!res.ok || !res.body) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const totalBytes = Number(res.headers.get('content-length') ?? '0');
+      const writer = createWriteStream(tmpPath);
+      const reader = res.body.getReader();
+      let received = 0;
+      let lastPct = -1;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+
+        writer.write(Buffer.from(value));
+        received += value.byteLength;
+
+        if (totalBytes > 0) {
+          const pct = Math.max(0, Math.min(99, Math.round((received / totalBytes) * 100)));
+          if (pct !== lastPct && (pct === 0 || pct - lastPct >= 5)) {
+            lastPct = pct;
+            this.patchState({
+              status: 'downloading',
+              downloadPercent: pct,
+              message: `Завантаження ${pct}%`,
+            });
+          }
+        }
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        writer.on('finish', resolve);
+        writer.on('error', reject);
+        writer.end();
+      });
+
+      renameSync(tmpPath, destPath);
+      this.downloadedAssetPath = destPath;
+
+      this.patchState({
+        status: 'downloaded',
+        availableVersion: version,
+        downloadPercent: 100,
+        message: `Готово до встановлення v${version}`,
+      });
+
+      if (openWhenDone) {
+        const openError = await shell.openPath(destPath);
+        if (openError) shell.showItemInFolder(destPath);
+      } else if (Notification.isSupported()) {
+        const n = new Notification({
+          title: `Оновлення ДоСвітла v${version} завантажено`,
+          body: 'Натисніть, щоб відкрити .dmg і перетягнути в Applications.',
+        });
+        n.on('click', () => {
+          void shell.openPath(destPath);
+        });
+        n.show();
+      }
+    } catch {
+      try {
+        if (existsSync(tmpPath)) unlinkSync(tmpPath);
+      } catch {
+        // ignore cleanup error
+      }
+      this.patchState({
+        status: 'available',
+        availableVersion: version,
+        message: `Доступна v${version}`,
+      });
+    } finally {
+      this.downloadingMac = false;
     }
   }
 
