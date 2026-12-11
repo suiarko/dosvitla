@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ДоСвітла — Спокійний віджет графіків відключень для macOS, Windows і Chrome</title>
+  <meta name="description" content="Мінімалістичний десктопний віджет та Chrome-розширення для відстеження графіків ДТЕК. Таймер до наступної зміни, 24-годинна шкала, сповіщення за 30 і 10 хв." />
+  <meta name="theme-color" content="#111113" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='none'%3E%3Crect x='8' y='8' width='496' height='496' rx='112' fill='%2318181B' stroke='%2327272A' stroke-width='6'/%3E%3Cg stroke='%23F5C542' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='60' y1='336' x2='452' y2='336' stroke-width='34'/%3E%3Cpath d='M 148 336 A 108 108 0 0 1 364 336' stroke-width='34'/%3E%3Cline x1='256' y1='182' x2='256' y2='114' stroke-width='32'/%3E%3Cline x1='147' y1='227' x2='102' y2='182' stroke-width='32'/%3E%3Cline x1='365' y1='227' x2='410' y2='182' stroke-width='32'/%3E%3Cline x1='113' y1='298' x2='61' y2='284' stroke-width='32'/%3E%3Cline x1='399' y1='298' x2='451' y2='284' stroke-width='32'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #111113;
+      --bg-surface: #18181b;
+      --bg-elevated: #202024;
+      --border-hairline: #27272a;
+      --border-strong: #3f3f46;
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --dawn-gold: #f5c542;
+      --dawn-gold-soft: rgba(245, 197, 66, 0.14);
+      --status-on: #22c55e;
+      --status-on-soft: rgba(34, 197, 94, 0.14);
+      --status-off: #ef4444;
+      --status-off-soft: rgba(239, 68, 68, 0.15);
+      --status-warn: #f59e0b;
+      --status-warn-soft: rgba(245, 158, 11, 0.14);
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --container-max: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    /* Subtle dawn horizon atmosphere */
+    .ambient-horizon {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 520px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(65% 70% at 50% 0%, rgba(245, 197, 66, 0.085) 0%, rgba(245, 197, 66, 0.02) 45%, transparent 100%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--dawn-gold);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(17, 17, 19, 0.78);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 68px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-link svg {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .header-nav a {
+      transition: color 0.15s ease;
+    }
+
+    .header-nav a:hover {
+      color: var(--text-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--dawn-gold);
+      color: #111113;
+    }
+
+    .btn-primary:hover {
+      background: #f8d264;
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-block: 68px 80px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--dawn-gold);
+      box-shadow: 0 0 10px rgba(245, 197, 66, 0.7);
+    }
+
+    .hero-title {
+      margin: 20px 0 16px;
+      font-size: clamp(34px, 4.6vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+
+    .hero-title .accent {
+      color: var(--dawn-gold);
+    }
+
+    .hero-lead {
+      margin: 0 0 28px;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 540px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Interactive Widget Showcase */
+    .showcase-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .showcase-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .state-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .state-tab {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .state-tab:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .state-tab[aria-selected="true"] {
+      background: var(--dawn-gold-soft);
+      border-color: rgba(245, 197, 66, 0.45);
+      color: var(--dawn-gold);
+    }
+
+    .mono-toggle {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mono-toggle[aria-pressed="true"] {
+      background: #f4f4f5;
+      color: #111113;
+      border-color: #f4f4f5;
+    }
+
+    /* Widget Card Replica */
+    .widget-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px 16px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+      transition: filter 0.2s ease;
+    }
+
+    .widget-card.is-mono {
+      filter: grayscale(1) contrast(1.06);
+    }
+
+    .widget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .widget-region {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .widget-address {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .widget-subregion {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .widget-pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .widget-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    .widget-badge.is-plan {
+      color: var(--status-on);
+      background: var(--status-on-soft);
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+
+    .widget-badge.is-emergency {
+      color: var(--status-off);
+      background: var(--status-off-soft);
+      border-color: rgba(239, 68, 68, 0.32);
+    }
+
+    .widget-badge.is-stale {
+      color: var(--status-warn);
+      background: var(--status-warn-soft);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .widget-icon-btn {
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .widget-icon-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .widget-status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.on { background: var(--status-on); box-shadow: 0 0 8px rgba(34, 197, 94, 0.55); }
+    .status-dot.off { background: var(--status-off); box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
+    .status-dot.warn { background: var(--status-warn); box-shadow: 0 0 8px rgba(245, 158, 11, 0.5); }
+
+    .widget-timer-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .widget-countdown {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .widget-interval-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    .widget-detail-copy {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      min-height: 20px;
+    }
+
+    /* 24h Hatched Timeline */
+    .timeline-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .timeline-slots {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 3px;
+      height: 22px;
+      align-items: stretch;
+    }
+
+    .t-slot {
+      position: relative;
+      border-radius: 4px;
+      border: 0;
+      padding: 0;
+      background: rgba(34, 197, 94, 0.82);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .t-slot:hover,
+    .t-slot:focus-visible {
+      transform: scaleY(1.16);
+      z-index: 2;
+    }
+
+    .t-slot.is-off {
+      background-color: rgba(239, 68, 68, 0.25);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.88),
+        rgba(239, 68, 68, 0.88) 3px,
+        rgba(239, 68, 68, 0.22) 3px,
+        rgba(239, 68, 68, 0.22) 6px
+      );
+    }
+
+    .t-slot.is-unknown {
+      background: #27272a;
+    }
+
+    .t-slot.is-now::after {
+      content: "";
+      position: absolute;
+      inset: -4px 50% -4px auto;
+      transform: translateX(50%);
+      width: 2.5px;
+      border-radius: 2px;
+      background: var(--dawn-gold);
+      box-shadow: 0 0 8px rgba(245, 197, 66, 0.85);
+    }
+
+    .timeline-axis {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .timeline-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #09090b;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      padding: 4px 9px;
+      border-radius: 7px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+      z-index: 10;
+    }
+
+    .timeline-tooltip.visible {
+      opacity: 1;
+    }
+
+    .widget-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .widget-queue-chip {
+      font-family: var(--font-mono);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    .showcase-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Sections */
+    .section {
+      padding-block: 72px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 40px;
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dawn-gold);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* Principles Grid */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--dawn-gold-soft);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      color: var(--dawn-gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .card h3 {
+      margin: 4px 0 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Platforms */
+    .platforms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .platform-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .platform-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .platform-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+    }
+
+    .platform-card h3 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .platform-list {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .platform-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .platform-list li::before {
+      content: "•";
+      color: var(--dawn-gold);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .platform-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    /* Regions strip */
+    .regions-box {
+      margin-top: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .regions-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .region-chip {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+    }
+
+    /* Disclaimer */
+    .disclaimer-box {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, rgba(24, 24, 27, 0.9) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .disclaimer-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--status-warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--status-warn);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .disclaimer-box h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+    }
+
+    .disclaimer-box p {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .disclaimer-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .disclaimer-box strong {
+      color: var(--text-primary);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding-block: 36px 48px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text-primary);
+    }
+
+    /* Motion (respecting reduced-motion) */
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: fadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .reveal-delay-1 { animation-delay: 0.08s; }
+      .reveal-delay-2 { animation-delay: 0.16s; }
+      @keyframes fadeRise {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .cards-3,
+      .platforms-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-nav {
+        display: none;
+      }
+      .hero {
+        padding-block: 44px 56px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .disclaimer-box {
+        grid-template-columns: 1fr;
+      }
+      .widget-countdown {
+        font-size: 25px;
+      }
+      .brand-link svg {
+        height: 30px;
+      }
+      .header-actions .btn-secondary {
+        display: none;
+      }
+      .header-inner {
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-horizon" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top" aria-label="ДоСвітла — на початок">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 64" width="228" height="64" fill="none" role="img" aria-label="ДоСвітла">
+          <g transform="translate(-4, 0)" stroke="#F5C542" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="32" y1="26.5" x2="32" y2="19.5" stroke-width="2.75" />
+            <line x1="24.1" y1="29.1" x2="21.1" y2="25" stroke-width="2.5" />
+            <line x1="39.9" y1="29.1" x2="42.9" y2="25" stroke-width="2.5" />
+            <line x1="19.3" y1="35.4" x2="14.6" y2="33.7" stroke-width="2.5" />
+            <line x1="44.7" y1="35.4" x2="49.4" y2="33.7" stroke-width="2.5" />
+            <path d="M 23 40 A 9 9 0 0 1 41 40" stroke-width="2.75" />
+            <line x1="14" y1="40" x2="50" y2="40" stroke-width="2.75" />
+            <line x1="22" y1="45.5" x2="42" y2="45.5" stroke-width="2" opacity="0.45" />
+          </g>
+          <text x="62" y="41.5" fill="#F4F4F5" font-family="'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="600" letter-spacing="-0.02em">ДоСвітла</text>
+        </svg>
+      </a>
+
+      <nav class="header-nav" aria-label="Навігація сторінкою">
+        <a href="#features">Можливості</a>
+        <a href="#download">Завантажити</a>
+        <a href="#disclaimer">Точність і дані</a>
+        <a href="#privacy">Приватність</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-secondary btn-sm" href="https://github.com/suiarko/dosvitla" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/suiarko/dosvitla/releases/latest" target="_blank" rel="noopener noreferrer">Завантажити v0.3.3</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="reveal">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>v0.3.3 · macOS, Windows та Chrome</span>
+          </div>
+
+          <h1 class="hero-title">
+            Графік світла без шуму.<br />
+            <span class="accent">Відповідь за 1 секунду.</span>
+          </h1>
+
+          <p class="hero-lead">
+            Спокійний десктопний віджет і розширення для браузера, які стежать за графіками ДТЕК замість вас: зворотний відлік у меню-барі, 24-годинна шкала та завчасні сповіщення за 30 і 10 хвилин.
+          </p>
+
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="https://github.com/suiarko/dosvitla/releases/latest" target="_blank" rel="noopener noreferrer">
+              Завантажити для Mac / Windows
+            </a>
+            <a class="btn btn-secondary" href="#download">
+              Chrome-розширення
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span>Безкоштовно та open-source</span>
+            <span>Автовизначення черги за адресою</span>
+            <span>Підтримка Ч/Б режиму</span>
+          </div>
+        </div>
+
+        <div class="showcase-wrap reveal reveal-delay-1">
+          <div class="showcase-controls">
+            <div class="state-tabs" role="tablist" aria-label="Демонстрація станів віджета">
+              <button type="button" class="state-tab" role="tab" aria-selected="true" data-demo="on">Світло є</button>
+              <button type="button" class="state-tab" role="tab" aria-selected="false" data-demo="off">Відключення</button>
+              <button type="button" class="state-tab" role="tab" aria-selected="false" data-demo="emergency">Аварія</button>
+              <button type="button" class="state-tab" role="tab" aria-selected="false" data-demo="stale">Застарілий кеш</button>
+            </div>
+            <button type="button" class="mono-toggle" id="demoMonoBtn" aria-pressed="false" title="Увімкнути монохромний режим">Ч/Б</button>
+          </div>
+
+          <div class="widget-card" id="demoWidget" aria-live="polite">
+            <div class="widget-top">
+              <div class="widget-region">
+                <div class="widget-address">м. Київ, вул. Рейтарська, 19</div>
+                <div class="widget-subregion">Київ · ДТЕК</div>
+              </div>
+              <div class="widget-pill-row">
+                <span class="widget-badge is-plan" id="demoBadge">Планові</span>
+                <button type="button" class="widget-icon-btn" id="demoCopyBtn" title="Скопіювати графік на сьогодні" aria-label="Скопіювати графік на сьогодні">↗</button>
+              </div>
+            </div>
+
+            <div class="widget-status-line">
+              <span class="status-dot on" id="demoDot" aria-hidden="true"></span>
+              <span id="demoStatusText">Світло є · Вимкнення о 18:00</span>
+            </div>
+
+            <div class="widget-timer-row">
+              <div class="widget-countdown" id="demoCountdown">02:15</div>
+              <div class="widget-interval-pill" id="demoInterval">18:00–21:00 · 3 год</div>
+            </div>
+
+            <div class="widget-detail-copy" id="demoDetail">
+              Наступне планове відключення за 2 год 15 хв
+            </div>
+
+            <div class="timeline-box">
+              <div class="timeline-tooltip" id="demoTooltip" role="status">18:00–19:00 · Без світла</div>
+              <div class="timeline-slots" id="demoTimeline" aria-label="Інтерактивна 24-годинна шкала відключень"></div>
+              <div class="timeline-axis" aria-hidden="true">
+                <span>00</span>
+                <span>06</span>
+                <span>12</span>
+                <span>18</span>
+                <span>24</span>
+              </div>
+            </div>
+
+            <div class="widget-footer">
+              <span id="demoUpdated">Оновлено о 15:42</span>
+              <span class="widget-queue-chip">Черга 3.1</span>
+            </div>
+          </div>
+
+          <div class="showcase-hint">Наведіть курсор на поділки шкали, щоб перевірити години</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Принципи</div>
+          <h2 class="section-title">Тихий навігатор для робочого дня</h2>
+          <p class="section-desc">
+            Жодних новинних стрічок, реклами чи перевантажених таблиць. Лише поточний статус і зрозуміла перспектива доби.
+          </p>
+        </div>
+
+        <div class="cards-3">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            </div>
+            <h3>Один погляд на меню-бар</h3>
+            <p>Живий зворотний відлік у Menu Bar (macOS), System Tray (Windows) або на іконці Chrome — без потреби відкривати вкладки браузера.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3>Штриховка та аварійний стан</h3>
+            <p>Планові відключення чітко відділені штриховкою на 24-годинній шкалі, а аварійні роботи показують причину та орієнтовний час відновлення.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Захист від застарілого кешу</h3>
+            <p>Якщо дані вчорашні або мережа недоступна, віджет чесно попереджає про неактуальність замість того, щоб показувати хибне «Світло є».</p>
+          </article>
+        </div>
+
+        <div class="regions-box">
+          <div>
+            <strong>Покриття на момент релізу v1.0</strong>
+            <div style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+              Зараз доступні не всі області України — лише регіони нижче (ДТЕК та оператори розподілу). Введіть адресу один раз або оберіть чергу вручну.
+            </div>
+          </div>
+          <div class="regions-chips">
+            <span class="region-chip">Київ</span>
+            <span class="region-chip">Київська обл.</span>
+            <span class="region-chip">Дніпро та обл.</span>
+            <span class="region-chip">Одеса та обл.</span>
+            <span class="region-chip">Донецьк та обл.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Встановлення</div>
+          <h2 class="section-title">Оберіть зручний формат</h2>
+          <p class="section-desc">
+            Працює як окремий настільний віджет поверх усіх вікон або як легке розширення прямо у панелі браузера.
+          </p>
+        </div>
+
+        <div class="platforms-grid">
+          <article class="platform-card">
+            <div>
+              <div class="platform-top">
+                <span class="platform-tag">macOS · Windows</span>
+                <span class="platform-tag">v0.3.3</span>
+              </div>
+              <h3>Десктопний віджет</h3>
+              <p style="margin: 0; font-size: 14.5px; color: var(--text-secondary);">
+                Повноцінний застосунок для роботи, який сповіщає навіть коли браузер закритий.
+              </p>
+              <ul class="platform-list">
+                <li>Таймер у Menu Bar / System Tray та режим «Поверх усіх вікон»</li>
+                <li>Нативні сповіщення ОС за 30 і 10 хвилин до зміни</li>
+                <li>Копіювання розкладу на день в один клік та режим Ч/Б</li>
+                <li>Вбудована перевірка оновлень через GitHub Releases</li>
+              </ul>
+            </div>
+            <div class="platform-actions">
+              <a class="btn btn-primary" href="https://github.com/suiarko/dosvitla/releases/latest" target="_blank" rel="noopener noreferrer">Завантажити інсталятор</a>
+              <a class="btn btn-secondary" href="https://github.com/suiarko/dosvitla#встановлення" target="_blank" rel="noopener noreferrer">Примітка для macOS</a>
+            </div>
+          </article>
+
+          <article class="platform-card">
+            <div>
+              <div class="platform-top">
+                <span class="platform-tag">Chrome · Arc · Brave · Edge</span>
+                <span class="platform-tag">Manifest V3</span>
+              </div>
+              <h3>Розширення для браузера</h3>
+              <p style="margin: 0; font-size: 14.5px; color: var(--text-secondary);">
+                Встановлюється без системних попереджень і тримає таймер на панелі інструментів.
+              </p>
+              <ul class="platform-list">
+                <li>Компактний бейдж на іконці з часом до наступної події</li>
+                <li>Швидкий попап із 24-годинною шкалою та перемиканням черг</li>
+                <li>Браузерні сповіщення за 30 та 10 хвилин до відключення</li>
+                <li>Мінімальне споживання пам'яті в фоні через Chrome Alarms</li>
+              </ul>
+            </div>
+            <div class="platform-actions">
+              <a class="btn btn-primary" href="https://github.com/suiarko/dosvitla/releases/latest" target="_blank" rel="noopener noreferrer">Завантажити архів (.zip)</a>
+              <a class="btn btn-secondary" href="https://github.com/suiarko/dosvitla/blob/main/extension/CHROMEWEBSTORE.md" target="_blank" rel="noopener noreferrer">Деталі збірки</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="disclaimer">
+      <div class="container" style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="disclaimer-box">
+          <div class="disclaimer-mark" aria-hidden="true">!</div>
+          <div>
+            <h3>Застереження, джерела та точність даних</h3>
+            <p>
+              <strong>Звідки ми беремо дані та які регіони підтримуються:</strong> інформація про графіки надходить із офіційних публічних сайтів <strong>ДТЕК</strong> та компаній, які забезпечують електроенергією відповідні регіони. На момент релізу <strong>v1.0</strong> застосунок надає дані не по всій Україні, а лише для <strong>Києва, Київської області, Дніпра, Дніпропетровської області, Одеси, Одеської області, Донецька та Донецької області</strong>.
+            </p>
+            <p>
+              <strong>Не секунда в секунду:</strong> ми <strong>не гарантуємо ввімкнення або відключення світла секунда в секунду</strong>. На практиці фактичне перемикання живлення зазвичай відбувається з відхиленням (на кілька хвилин або десятків хвилин раніше чи пізніше зазначеного в графіку часу), а також можливі позапланові аварійні відключення.
+            </p>
+            <p>
+              Використовуйте віджет як зручний орієнтир для планування дня. Для захисту чутливої техніки чи критичних процесів обов'язково користуйтеся ДБЖ (UPS) та резервним живленням.
+            </p>
+          </div>
+        </div>
+
+        <div class="card" id="privacy" style="padding: 28px;">
+          <div class="section-kicker" style="margin-bottom: 6px;">Безпека та персональні дані</div>
+          <h3 style="margin: 0 0 12px; font-size: 20px;">Як обробляються дані та ваша адреса</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
+            <div>
+              <strong style="font-size: 14.5px; color: var(--text-primary);">Як ми беремо дані</strong>
+              <p style="margin-top: 6px;">
+                Десктопний застосунок локально на вашому комп'ютері звертається до публічної сторінки оператора та кешує графік на пристрої. Chrome-розширення періодично завантажує знеособлені регіональні JSON-графіки за номером черги.
+              </p>
+            </div>
+            <div>
+              <strong style="font-size: 14.5px; color: var(--text-primary);">Чи зберігаємо ми адреси?</strong>
+              <p style="margin-top: 6px;">
+                Адреса є персональними даними, тому ми <strong>не маємо власної бази користувачів і не зберігаємо адреси на наших серверах</strong>. Введена адреса зберігається <strong>виключно локально</strong> — у налаштуваннях на вашому пристрої або в локальному сховищі браузера (<code>chrome.storage.local</code>).
+              </p>
+            </div>
+            <div>
+              <strong style="font-size: 14.5px; color: var(--text-primary);">Одноразовий пошук черги</strong>
+              <p style="margin-top: 6px;">
+                Під час автовизначення черги адреса передається лише один раз у момент запиту до сервісу оператора, щоб дізнатися номер черги (наприклад, <code>3.1</code>). Подальші оновлення йдуть лише за чергою. За бажанням адресу можна взагалі не вводити й обрати чергу вручну.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>ДоСвітла (DoSvitla) · Мінімалістичний трекер графіків відключень</div>
+      <div class="footer-links">
+        <a href="https://github.com/suiarko/dosvitla" target="_blank" rel="noopener noreferrer">Репозиторій</a>
+        <a href="https://github.com/suiarko/dosvitla/releases" target="_blank" rel="noopener noreferrer">Релізи</a>
+        <a href="https://github.com/suiarko/dosvitla/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const demoStates = {
+        on: {
+          badgeText: 'Планові',
+          badgeClass: 'widget-badge is-plan',
+          dotClass: 'status-dot on',
+          statusText: 'Світло є · Вимкнення о 18:00',
+          countdown: '02:15',
+          interval: '18:00–21:00 · 3 год',
+          detail: 'Наступне планове відключення за 2 год 15 хв',
+          updated: 'Оновлено о 15:42',
+          nowHour: 15,
+          offHours: new Set([3, 4, 5, 10, 11, 18, 19, 20]),
+          unknownAll: false
+        },
+        off: {
+          badgeText: 'Планові',
+          badgeClass: 'widget-badge is-plan',
+          dotClass: 'status-dot off',
+          statusText: 'Світла немає · До світла 01:40',
+          countdown: '01:40',
+          interval: '18:00–21:00 · 3 год',
+          detail: 'Орієнтовне відновлення живлення о 21:00',
+          updated: 'Оновлено о 19:20',
+          nowHour: 19,
+          offHours: new Set([3, 4, 5, 10, 11, 18, 19, 20]),
+          unknownAll: false
+        },
+        emergency: {
+          badgeText: 'Аварійні',
+          badgeClass: 'widget-badge is-emergency',
+          dotClass: 'status-dot off',
+          statusText: 'Аварійне відключення · Графіки не діють',
+          countdown: 'Ремонт',
+          interval: 'Орієнт. до 22:30',
+          detail: 'Тривають аварійно-відновлювальні роботи в мережі',
+          updated: 'Оновлено о 16:05',
+          nowHour: 16,
+          offHours: new Set([16, 17, 18, 19, 20, 21]),
+          unknownAll: false
+        },
+        stale: {
+          badgeText: 'Застаріло',
+          badgeClass: 'widget-badge is-stale',
+          dotClass: 'status-dot warn',
+          statusText: 'Немає актуальних даних',
+          countdown: '--:--',
+          interval: 'Вчорашній кеш',
+          detail: 'Останнє оновлення: 10.12 о 23:10. Спробуйте оновити',
+          updated: 'Останній кеш: 10.12 о 23:10',
+          nowHour: 15,
+          offHours: new Set(),
+          unknownAll: true
+        }
+      };
+
+      const widget = document.getElementById('demoWidget');
+      const badgeEl = document.getElementById('demoBadge');
+      const dotEl = document.getElementById('demoDot');
+      const statusEl = document.getElementById('demoStatusText');
+      const countdownEl = document.getElementById('demoCountdown');
+      const intervalEl = document.getElementById('demoInterval');
+      const detailEl = document.getElementById('demoDetail');
+      const updatedEl = document.getElementById('demoUpdated');
+      const timelineEl = document.getElementById('demoTimeline');
+      const tooltipEl = document.getElementById('demoTooltip');
+      const tabs = Array.from(document.querySelectorAll('.state-tab'));
+      const monoBtn = document.getElementById('demoMonoBtn');
+      const copyBtn = document.getElementById('demoCopyBtn');
+
+      let currentKey = 'on';
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function renderTimeline(state) {
+        timelineEl.innerHTML = '';
+        for (let h = 0; h < 24; h++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 't-slot';
+
+          let label = `${pad(h)}:00–${pad(h + 1)}:00 · Світло є`;
+          if (state.unknownAll) {
+            btn.classList.add('is-unknown');
+            label = `${pad(h)}:00–${pad(h + 1)}:00 · Немає даних`;
+          } else if (state.offHours.has(h)) {
+            btn.classList.add('is-off');
+            label = `${pad(h)}:00–${pad(h + 1)}:00 · Без світла`;
+          }
+          if (h === state.nowHour) {
+            btn.classList.add('is-now');
+          }
+
+          btn.setAttribute('aria-label', label);
+
+          const showTip = () => {
+            tooltipEl.textContent = label;
+            tooltipEl.classList.add('visible');
+          };
+          const hideTip = () => {
+            tooltipEl.classList.remove('visible');
+          };
+
+          btn.addEventListener('mouseenter', showTip);
+          btn.addEventListener('focus', showTip);
+          btn.addEventListener('mouseleave', hideTip);
+          btn.addEventListener('blur', hideTip);
+          timelineEl.appendChild(btn);
+        }
+      }
+
+      function applyState(key) {
+        currentKey = key;
+        const s = demoStates[key];
+        badgeEl.textContent = s.badgeText;
+        badgeEl.className = s.badgeClass;
+        dotEl.className = s.dotClass;
+        statusEl.textContent = s.statusText;
+        countdownEl.textContent = s.countdown;
+        intervalEl.textContent = s.interval;
+        detailEl.textContent = s.detail;
+        updatedEl.textContent = s.updated;
+        renderTimeline(s);
+
+        tabs.forEach((tab) => {
+          tab.setAttribute('aria-selected', String(tab.dataset.demo === key));
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => applyState(tab.dataset.demo));
+      });
+
+      monoBtn.addEventListener('click', () => {
+        const next = monoBtn.getAttribute('aria-pressed') !== 'true';
+        monoBtn.setAttribute('aria-pressed', String(next));
+        widget.classList.toggle('is-mono', next);
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        const s = demoStates[currentKey];
+        const summary = `ДоСвітла · м. Київ, вул. Рейтарська, 19 (Черга 3.1)\n${s.statusText} (${s.interval})`;
+        try {
+          await navigator.clipboard.writeText(summary);
+          copyBtn.textContent = '✓';
+          setTimeout(() => { copyBtn.textContent = '↗'; }, 1200);
+        } catch {
+          copyBtn.textContent = '↗';
+        }
+      });
+
+      applyState('on');
+    })();
+  </script>
+</body>
+</html>
