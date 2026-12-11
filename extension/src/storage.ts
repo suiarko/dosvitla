@@ -27,6 +27,12 @@ export interface ExtensionConfig {
 
 export type AlertLeadMinutes = 0 | 10 | 15 | 30 | 60;
 
+export interface ExtensionUpdateInfo {
+  latestVersion: string;
+  downloadUrl: string;
+  checkedAt: string;
+}
+
 export interface ExtensionStoredState {
   config: ExtensionConfig | null;
   locations: ExtensionLocation[];
@@ -40,6 +46,7 @@ export interface ExtensionStoredState {
   alertLeadMinutes: AlertLeadMinutes;
   alertScheduleChanges: boolean;
   alertEmergency: boolean;
+  updateAvailable: ExtensionUpdateInfo | null;
   sentNotificationKeys: Record<string, string>; // key -> YYYY-MM-DD
 }
 
@@ -56,6 +63,7 @@ const DEFAULT_STATE: ExtensionStoredState = {
   alertLeadMinutes: 30,
   alertScheduleChanges: true,
   alertEmergency: true,
+  updateAvailable: null,
   sentNotificationKeys: {},
 };
 

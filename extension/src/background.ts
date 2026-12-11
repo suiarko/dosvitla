@@ -2,6 +2,7 @@ import {
   deriveStatus,
   evaluateNotifications,
   formatLocalDateKey,
+  isNewerVersion,
 } from '../../src/shared/schedule-logic';
 import type { DerivedStatus, DtekRegion, ThemeMode } from '../../src/shared/types';
 import { fetchExtensionSchedule, lookupExtensionAddress } from './fetcher';
@@ -16,7 +17,9 @@ import {
 
 const ALARM_TICK = 'dosvitla-tick';
 const ALARM_POLL = 'dosvitla-poll';
+const ALARM_UPDATE = 'dosvitla-update';
 const NOTIFICATION_ICON = 'icons/icon-128.png';
+const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/suiarko/dosvitla/releases/latest';
 
 function formatCompactBadge(status: DerivedStatus): string {
   if (status.state === 'emergency') return 'Авар';
@@ -128,6 +131,46 @@ async function ensureAlarms(): Promise<void> {
   if (!poll) {
     await chrome.alarms.create(ALARM_POLL, { periodInMinutes: 10 });
   }
+  const upd = await chrome.alarms.get(ALARM_UPDATE);
+  if (!upd) {
+    await chrome.alarms.create(ALARM_UPDATE, { periodInMinutes: 240 });
+  }
+}
+
+async function checkExtensionUpdate(): Promise<void> {
+  try {
+    const res = await fetch(GITHUB_LATEST_RELEASE_URL, {
+      signal: AbortSignal.timeout(6_000),
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return;
+
+    const data = (await res.json()) as {
+      tag_name?: string;
+      html_url?: string;
+      assets?: Array<{ name?: string; browser_download_url?: string }>;
+    };
+
+    const currentVersion = chrome.runtime.getManifest().version;
+    const latestVersion = (data.tag_name ?? '').replace(/^v/i, '');
+    if (!latestVersion || !isNewerVersion(latestVersion, currentVersion)) {
+      await writeExtensionState({ updateAvailable: null });
+      return;
+    }
+
+    const zipAsset = data.assets?.find((a) =>
+      (a.name ?? '').toLowerCase().includes('extension'),
+    );
+    await writeExtensionState({
+      updateAvailable: {
+        latestVersion,
+        downloadUrl: zipAsset?.browser_download_url ?? data.html_url ?? 'https://github.com/suiarko/dosvitla/releases/latest',
+        checkedAt: new Date().toISOString(),
+      },
+    });
+  } catch {
+    // Ignore update check network errors silently
+  }
 }
 
 async function refreshNow(): Promise<ExtensionStoredState> {
@@ -162,16 +205,22 @@ async function refreshNow(): Promise<ExtensionStoredState> {
 chrome.runtime.onInstalled.addListener(async () => {
   await ensureAlarms();
   await refreshNow();
+  await checkExtensionUpdate();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await ensureAlarms();
   await refreshNow();
+  await checkExtensionUpdate();
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_POLL) {
     await refreshNow();
+    return;
+  }
+  if (alarm.name === ALARM_UPDATE) {
+    await checkExtensionUpdate();
     return;
   }
   if (alarm.name === ALARM_TICK) {

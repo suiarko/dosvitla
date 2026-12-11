@@ -1173,6 +1173,24 @@ function PopupApp() {
         </div>
 
         <div className="footer-actions">
+          {state.updateAvailable && (
+            <a
+              href={state.updateAvailable.downloadUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="share-btn"
+              style={{
+                background: 'var(--ds-dawn-gold)',
+                color: 'var(--ds-ink)',
+                borderColor: 'transparent',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+              title={`Доступна нова версія v${state.updateAvailable.latestVersion}`}
+            >
+              ⬆ v{state.updateAvailable.latestVersion}
+            </a>
+          )}
           {state.snapshot && (
             <button
               type="button"

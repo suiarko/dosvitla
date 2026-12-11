@@ -74,3 +74,37 @@ jobs:
             release/*.exe
             release/*.blockmap
             release/latest*.yml
+
+  extension:
+    name: Build Chrome Extension
+    needs: prepare-release
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension ZIP
+        run: npm run dist:extension
+
+      - name: Attach extension ZIP to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" release/DoSvitla-extension-*.zip --clobber --repo "${{ github.repository }}"
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-extension
+          path: release/DoSvitla-extension-*.zip

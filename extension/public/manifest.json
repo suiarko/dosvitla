@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ДоСвітла — Графік відключень світла",
   "short_name": "ДоСвітла",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Мінімалістичний віджет графіків відключень електроенергії: таймер на іконці, 24-годинна шкала та сповіщення за 30 і 10 хвилин.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -35,6 +35,7 @@
     "https://raw.githubusercontent.com/*",
     "https://api.loe.lviv.ua/*",
     "https://power-api.loe.lviv.ua/*",
-    "https://be-svitlo.oe.if.ua/*"
+    "https://be-svitlo.oe.if.ua/*",
+    "https://api.github.com/*"
   ]
 }

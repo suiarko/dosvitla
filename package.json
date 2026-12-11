@@ -1,6 +1,6 @@
 {
   "name": "dosvitla",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "ДоСвітла (DoSvitla) — lightweight desktop widget for tracking DTEK power outages with native OS notifications",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
     "build:electron": "node scripts/build-electron.mjs",
     "build:renderer": "vite build",
     "build:extension": "node scripts/build-extension.mjs",
+    "dist:extension": "node scripts/build-extension.mjs --zip",
     "build": "npm run build:electron && npm run build:renderer",
     "dev:worker": "wrangler dev --config worker/wrangler.toml",
     "deploy:worker": "wrangler deploy --config worker/wrangler.toml",

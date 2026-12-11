@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
@@ -5,6 +6,7 @@ import { build } from 'esbuild';
 const ROOT = process.cwd();
 const EXT_DIR = path.join(ROOT, 'extension');
 const OUT_DIR = path.join(ROOT, 'dist-extension');
+const RELEASE_DIR = path.join(ROOT, 'release');
 
 async function buildExtension() {
   await fs.rm(OUT_DIR, { recursive: true, force: true });
@@ -57,6 +59,18 @@ async function buildExtension() {
   });
 
   console.log('[build-extension] Built dist-extension/ (ready for Chrome Load Unpacked & Web Store ZIP)');
+
+  if (process.argv.includes('--zip')) {
+    const manifestRaw = await fs.readFile(path.join(OUT_DIR, 'manifest.json'), 'utf8');
+    const manifest = JSON.parse(manifestRaw);
+    const version = manifest.version ?? '0.0.0';
+    await fs.mkdir(RELEASE_DIR, { recursive: true });
+    const zipName = `DoSvitla-extension-${version}.zip`;
+    const zipPath = path.join(RELEASE_DIR, zipName);
+    await fs.rm(zipPath, { force: true });
+    execFileSync('zip', ['-r', '-q', zipPath, '.'], { cwd: OUT_DIR });
+    console.log(`[build-extension] Packaged release/${zipName}`);
+  }
 }
 
 buildExtension().catch((err) => {
