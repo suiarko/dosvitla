@@ -40,6 +40,7 @@ const runtimeState: AppState = {
   address: appStore.getAddress(),
   alwaysOnTop: appStore.getAlwaysOnTop(),
   themeMode: appStore.getThemeMode(),
+  monoMode: appStore.getMonoMode(),
   snapEnabled: appStore.getSnapEnabled(),
   dimensions: {
     platform: widgetGeometry.platform,
@@ -250,6 +251,13 @@ function setThemeMode(mode: ThemeMode): AppState {
   return { ...runtimeState };
 }
 
+function setMonoMode(enabled: boolean): AppState {
+  runtimeState.monoMode = enabled;
+  appStore.setMonoMode(enabled);
+  syncTrayAndBroadcast();
+  return { ...runtimeState };
+}
+
 function snapWindowToGrid(force = false): void {
   if (!mainWindow || mainWindow.isDestroyed() || isSnapping) return;
 
@@ -402,6 +410,10 @@ function registerIpcHandlers(): void {
   );
 
   ipcMain.handle('dtek:set-theme-mode', (_event, mode: ThemeMode) => setThemeMode(mode));
+
+  ipcMain.handle('dtek:set-mono-mode', (_event, enabled: boolean) =>
+    setMonoMode(Boolean(enabled)),
+  );
 
   ipcMain.handle('dtek:set-snap-enabled', (_event, enabled: boolean) =>
     setSnapEnabled(Boolean(enabled)),

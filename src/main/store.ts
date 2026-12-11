@@ -22,6 +22,7 @@ interface PersistedSchema {
   resolvedQueue: ResolvedQueueEntry | null;
   alwaysOnTop: boolean;
   themeMode: ThemeMode;
+  monoMode: boolean;
   snapEnabled: boolean;
   windowPosition: WindowPosition | null;
   updateMode: UpdateMode;
@@ -41,6 +42,7 @@ function getStore(): Store<PersistedSchema> {
         resolvedQueue: null,
         alwaysOnTop: true,
         themeMode: 'system',
+        monoMode: false,
         snapEnabled: true,
         windowPosition: null,
         updateMode: 'auto',
@@ -100,6 +102,13 @@ export const appStore = {
   },
   setThemeMode(mode: ThemeMode): void {
     getStore().set('themeMode', mode);
+  },
+
+  getMonoMode(): boolean {
+    return getStore().get('monoMode') ?? false;
+  },
+  setMonoMode(enabled: boolean): void {
+    getStore().set('monoMode', enabled);
   },
 
   getSnapEnabled(): boolean {

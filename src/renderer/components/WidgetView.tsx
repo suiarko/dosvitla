@@ -3,8 +3,11 @@ import {
   deriveStatus,
   formatDurationHHMM,
   formatIsoToHHMM,
+  formatLocalDateKey,
+  formatMinutesAsClock,
+  normalizeIntervals,
 } from '../../shared/schedule-logic';
-import type { AppState } from '../../shared/types';
+import { getRegionMeta, type AppState, type OutageInterval } from '../../shared/types';
 import {
   BrandTrayMark,
   MinimizeIcon,
@@ -26,6 +29,28 @@ interface WidgetViewProps {
   onInstallUpdate: () => void;
 }
 
+function formatDurationBadge(minutes: number): string {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hrs > 0 && mins > 0) return `${hrs} год ${mins} хв`;
+  if (hrs > 0) return `${hrs} год`;
+  return `${mins} хв`;
+}
+
+function formatIntervalRange(iv: OutageInterval): string {
+  const start = formatMinutesAsClock(iv.startMinute);
+  const end = iv.endMinute >= 1440 ? '24:00' : formatMinutesAsClock(iv.endMinute);
+  return `${start}–${end}`;
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '--.--';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}.${mm}`;
+}
+
 export function WidgetView({
   state,
   queueNotice,
@@ -38,6 +63,7 @@ export function WidgetView({
   onInstallUpdate,
 }: WidgetViewProps) {
   const [now, setNow] = useState(() => new Date());
+  const [copiedSchedule, setCopiedSchedule] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15_000);
@@ -50,27 +76,59 @@ export function WidgetView({
     return () => clearTimeout(id);
   }, [queueNotice, onDismissQueueNotice]);
 
-  const status = state.snapshot ? deriveStatus(state.snapshot, now) : null;
+  const todayKey = formatLocalDateKey(now);
+  const isStaleCache = Boolean(state.snapshot && state.snapshot.dateKey !== todayKey);
+  const status = state.snapshot && !isStaleCache ? deriveStatus(state.snapshot, now) : null;
+
   const addressLabel = state.address
     ? state.address.street
       ? [state.address.street, state.address.house].filter(Boolean).join(', ')
       : state.address.city || state.snapshot?.queueName || 'ДоСвітла'
     : 'Адреса не вказана';
 
+  const regionSubLabel = state.address ? getRegionMeta(state.address.region).shortLabel : '';
+
   const updatedLabel = state.snapshot
-    ? `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+    ? isStaleCache
+      ? `Кеш · ${formatShortDate(state.snapshot.fetchedAt)} о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+      : state.isOffline
+        ? `Кеш · о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+        : `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
     : 'Очікування даних…';
 
   const hasReadyUpdate =
     state.update.status === 'available' || state.update.status === 'downloaded';
 
   const isEmergencyRegime = status?.scheduleType === 'emergency';
-
   const isMac = state.dimensions.platform === 'mac';
+
+  const intervals =
+    state.snapshot && !isStaleCache ? normalizeIntervals(state.snapshot.outageIntervals) : [];
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const activeOrNextInterval =
+    intervals.find((iv) => nowMinutes >= iv.startMinute && nowMinutes < iv.endMinute) ??
+    intervals.find((iv) => iv.startMinute > nowMinutes) ??
+    null;
+
+  const handleCopySchedule = async () => {
+    if (!state.snapshot) return;
+    const listText =
+      intervals.length > 0
+        ? intervals.map(formatIntervalRange).join(', ')
+        : 'відключень не заплановано';
+    const text = `ДоСвітла (${addressLabel} · ${state.snapshot.queueName ?? ''}): ${listText}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSchedule(true);
+      setTimeout(() => setCopiedSchedule(false), 1600);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   return (
     <div
-      className="widget-shell"
+      className={`widget-shell ${state.monoMode ? 'mono-mode' : ''}`}
       data-platform={state.dimensions.platform}
       style={{ borderRadius: `${state.dimensions.cornerRadius}px` }}
     >
@@ -93,37 +151,46 @@ export function WidgetView({
           </span>
           <span
             className="text-[11px] font-semibold tracking-[-0.01em] truncate"
-            title={addressLabel}
+            title={regionSubLabel ? `${addressLabel} · ${regionSubLabel}` : addressLabel}
           >
             {addressLabel}
           </span>
         </div>
 
         <div className="no-drag flex items-center gap-1 shrink-0">
-          {/* Immediate Planned vs Emergency Outage Regime Indicator */}
-          {status && (
+          {(status || isStaleCache) && (
             <span
               title={
-                isEmergencyRegime
-                  ? 'Аварійне відключення — тривають ремонтні роботи, планові графіки тимчасово не діють'
-                  : 'Діють планові графіки відключень'
+                isStaleCache
+                  ? 'Дані застарілі — немає графіка на сьогодні'
+                  : state.isOffline
+                    ? 'Показано збережений графік (кеш)'
+                    : isEmergencyRegime
+                      ? 'Аварійне відключення — тривають ремонтні роботи, планові графіки тимчасово не діють'
+                      : 'Діють планові графіки відключень'
               }
               className="px-1.5 h-[18px] inline-flex items-center rounded-full text-[9px] font-semibold tracking-tight border"
               style={
-                isEmergencyRegime
+                isStaleCache || state.isOffline
                   ? {
-                      backgroundColor: 'var(--ds-status-emergency-bg)',
-                      borderColor: 'var(--ds-status-emergency-border)',
-                      color: 'var(--ds-status-emergency)',
-                    }
-                  : {
-                      backgroundColor: 'var(--surface-subtle)',
+                      backgroundColor: 'var(--ds-status-offline-bg)',
                       borderColor: 'var(--border-color)',
-                      color: 'var(--ds-status-on)',
+                      color: 'var(--ds-status-offline)',
                     }
+                  : isEmergencyRegime
+                    ? {
+                        backgroundColor: 'var(--ds-status-emergency-bg)',
+                        borderColor: 'var(--ds-status-emergency-border)',
+                        color: 'var(--ds-status-emergency)',
+                      }
+                    : {
+                        backgroundColor: 'var(--surface-subtle)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--ds-status-on)',
+                      }
               }
             >
-              {isEmergencyRegime ? 'Аварійне' : 'Планові'}
+              {isStaleCache ? 'Застаріло' : state.isOffline ? 'Кеш' : isEmergencyRegime ? 'Аварійне' : 'Планові'}
             </span>
           )}
 
@@ -176,7 +243,7 @@ export function WidgetView({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pt-1.5 pb-2.5 flex flex-col justify-between min-h-0">
+      <main className="flex-1 px-4 pt-1 pb-2 flex flex-col justify-between min-h-0">
         {queueNotice && (
           <div
             role="status"
@@ -202,9 +269,9 @@ export function WidgetView({
           </div>
         )}
 
-        {/* Core Screen States + Automatic Queue Discovery Prompt */}
+        {/* Core Screen States */}
         <section className="flex-1 flex flex-col justify-center min-h-0">
-          {state.needsQueueDiscovery && !status ? (
+          {state.needsQueueDiscovery && !status && !isStaleCache ? (
             <div className="flex flex-col items-center justify-center text-center gap-1.5">
               <p className="text-[10.5px] leading-snug" style={{ color: 'var(--text-muted)' }}>
                 Підтвердіть адресу на сайті ДТЕК, щоб черга визначилась автоматично
@@ -217,6 +284,28 @@ export function WidgetView({
                 Визначити чергу через ДТЕК
               </button>
             </div>
+          ) : isStaleCache ? (
+            <div className="flex flex-col justify-center">
+              <div
+                className="flex items-center gap-1.5 text-[11.5px] font-semibold"
+                style={{ color: 'var(--ds-status-offline)' }}
+              >
+                <span
+                  className="w-[7px] h-[7px] rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--ds-status-offline)' }}
+                  aria-hidden="true"
+                />
+                <span>Немає актуальних даних</span>
+              </div>
+              <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                Останнє оновлення:{' '}
+                <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {state.snapshot
+                    ? `${formatShortDate(state.snapshot.fetchedAt)} о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+                    : '--:--'}
+                </span>
+              </div>
+            </div>
           ) : !status ? (
             <div className="text-center text-xs" style={{ color: 'var(--text-muted)' }}>
               {state.isRefreshing
@@ -224,7 +313,7 @@ export function WidgetView({
                 : state.lastError || 'Немає збережених даних. Спробуйте оновити.'}
             </div>
           ) : status.state === 'power_on' ? (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div
                   className="flex items-center gap-1.5 text-[11.5px] font-semibold"
@@ -237,14 +326,24 @@ export function WidgetView({
                   />
                   <span>Світло є</span>
                 </div>
-                {status.minutesRemaining !== null ? (
-                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Планове відключення о{' '}
+                {status.minutesRemaining !== null && activeOrNextInterval ? (
+                  <div className="text-[10.5px] mt-0.5 flex items-center gap-1 flex-wrap" style={{ color: 'var(--text-muted)' }}>
+                    <span>Планове</span>
                     <span
                       className="font-semibold tabular-nums"
                       style={{ color: 'var(--text-primary)' }}
                     >
-                      {status.targetTimeLabel}
+                      {formatIntervalRange(activeOrNextInterval)}
+                    </span>
+                    <span
+                      className="px-1 py-[0.5px] rounded text-[9px] font-semibold tabular-nums border"
+                      style={{
+                        backgroundColor: 'var(--surface-subtle)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
+                      {formatDurationBadge(activeOrNextInterval.endMinute - activeOrNextInterval.startMinute)}
                     </span>
                   </div>
                 ) : (
@@ -266,7 +365,7 @@ export function WidgetView({
               )}
             </div>
           ) : status.state === 'power_off' ? (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div
                   className="flex items-center gap-1.5 text-[11.5px] font-semibold"
@@ -277,16 +376,28 @@ export function WidgetView({
                     style={{ backgroundColor: 'var(--ds-status-off-dot)' }}
                     aria-hidden="true"
                   />
-                  <span>Світла немає · Планове відключення</span>
+                  <span>Світла немає · Планове</span>
                 </div>
-                <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Орієнтовне відновлення о{' '}
+                <div className="text-[10.5px] mt-0.5 flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                  <span>Відновлення о</span>
                   <span
                     className="font-semibold tabular-nums"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {status.targetTimeLabel ?? '--:--'}
                   </span>
+                  {activeOrNextInterval && (
+                    <span
+                      className="px-1 py-[0.5px] rounded text-[9px] font-semibold tabular-nums border"
+                      style={{
+                        backgroundColor: 'var(--surface-subtle)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
+                      {formatDurationBadge(activeOrNextInterval.endMinute - activeOrNextInterval.startMinute)}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -342,13 +453,13 @@ export function WidgetView({
           )}
         </section>
 
-        {/* 24-Hour Timeline Strip */}
-        <section className="mt-1">
+        {/* 24-Hour Interactive Timeline Strip */}
+        <section className="mt-0.5">
           <TimelineBar
-            slots={state.snapshot?.hourlySlots ?? []}
+            slots={state.snapshot && !isStaleCache ? state.snapshot.hourlySlots : []}
             currentHour={now.getHours()}
             isEmergency={isEmergencyRegime}
-            isOffline={state.isOffline}
+            isOffline={state.isOffline || isStaleCache}
           />
         </section>
 
@@ -358,22 +469,20 @@ export function WidgetView({
           style={{ color: 'var(--text-muted)' }}
         >
           <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="w-[5px] h-[5px] rounded-full shrink-0"
+              style={{
+                backgroundColor:
+                  isStaleCache || state.isOffline
+                    ? 'var(--ds-status-emergency-dot)'
+                    : 'var(--ds-status-on-dot)',
+              }}
+              aria-hidden="true"
+            />
             <span className="tabular-nums truncate">{updatedLabel}</span>
-            {state.isOffline && (
-              <span
-                title={state.lastError ?? 'Офлайн · показано збережений графік'}
-                className="px-1.5 py-[1px] rounded-[4px] font-medium shrink-0"
-                style={{
-                  backgroundColor: 'var(--ds-status-offline-bg)',
-                  color: 'var(--ds-status-offline)',
-                }}
-              >
-                Офлайн
-              </span>
-            )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {state.needsQueueDiscovery && status && (
               <button
                 type="button"
@@ -397,8 +506,18 @@ export function WidgetView({
                 ⬆ v{state.update.availableVersion}
               </button>
             )}
+            {state.snapshot && !isStaleCache && (
+              <button
+                type="button"
+                onClick={handleCopySchedule}
+                title="Скопіювати графік на сьогодні"
+                className="ds-subtle-pill px-1.5 py-[2px] rounded-[4px] text-[9px] font-medium cursor-pointer"
+              >
+                {copiedSchedule ? '✓' : '↗'}
+              </button>
+            )}
             <span
-              className="px-1.5 py-[1px] rounded-[4px] font-semibold tabular-nums truncate"
+              className="px-1.5 py-[2px] rounded-[4px] font-semibold tabular-nums truncate"
               style={
                 state.snapshot?.queueName
                   ? {

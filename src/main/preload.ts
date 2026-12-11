@@ -19,6 +19,8 @@ const api: DtekApi = {
     ipcRenderer.invoke('dtek:set-always-on-top', enabled) as Promise<AppState>,
   setThemeMode: (mode: ThemeMode) =>
     ipcRenderer.invoke('dtek:set-theme-mode', mode) as Promise<AppState>,
+  setMonoMode: (enabled: boolean) =>
+    ipcRenderer.invoke('dtek:set-mono-mode', enabled) as Promise<AppState>,
   setSnapEnabled: (enabled: boolean) =>
     ipcRenderer.invoke('dtek:set-snap-enabled', enabled) as Promise<AppState>,
   setUpdateMode: (mode: UpdateMode) =>

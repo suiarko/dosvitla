@@ -202,6 +202,7 @@ export interface AppState {
   address: AddressConfig | null;
   alwaysOnTop: boolean;
   themeMode: ThemeMode;
+  monoMode: boolean;
   snapEnabled: boolean;
   dimensions: WidgetDimensions;
   snapshot: ScheduleSnapshot | null;
@@ -219,6 +220,7 @@ export interface DtekApi {
   openDtekQueueLookup: (region?: DtekRegion) => Promise<AppState>;
   setAlwaysOnTop: (enabled: boolean) => Promise<AppState>;
   setThemeMode: (mode: ThemeMode) => Promise<AppState>;
+  setMonoMode: (enabled: boolean) => Promise<AppState>;
   setSnapEnabled: (enabled: boolean) => Promise<AppState>;
   setUpdateMode: (mode: UpdateMode) => Promise<AppState>;
   checkForUpdates: () => Promise<AppState>;

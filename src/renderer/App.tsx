@@ -96,6 +96,10 @@ export function App() {
     void window.dtekApi.setThemeMode(mode);
   };
 
+  const handleToggleMono = () => {
+    void window.dtekApi.setMonoMode(!appState.monoMode);
+  };
+
   const handleToggleSnap = () => {
     void window.dtekApi.setSnapEnabled(!appState.snapEnabled);
   };
@@ -123,6 +127,7 @@ export function App() {
         currentQueueName={appState.snapshot?.queueName}
         updateState={appState.update}
         themeMode={appState.themeMode}
+        monoMode={appState.monoMode}
         snapEnabled={appState.snapEnabled}
         platform={appState.dimensions.platform}
         cornerRadius={cornerRadius}
@@ -132,6 +137,7 @@ export function App() {
         onCancel={() => setEditingAddress(false)}
         onMinimize={handleMinimize}
         onSetThemeMode={handleSetThemeMode}
+        onToggleMono={handleToggleMono}
         onToggleSnap={handleToggleSnap}
         onSetUpdateMode={handleSetUpdateMode}
         onCheckForUpdates={handleCheckForUpdates}

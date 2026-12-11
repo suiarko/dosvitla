@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { HourSlotStatus } from '../../shared/types';
 
 interface TimelineBarProps {
@@ -9,7 +10,7 @@ interface TimelineBarProps {
 
 const STATUS_LABEL: Record<HourSlotStatus, string> = {
   on: 'Світло є',
-  off: 'Відключення',
+  off: 'Без світла',
   maybe: 'Можливе / Аварія',
 };
 
@@ -25,23 +26,42 @@ export function TimelineBar({
   isEmergency,
   isOffline = false,
 }: TimelineBarProps) {
+  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
   const safeSlots: HourSlotStatus[] =
     slots.length === 24 ? slots : Array.from({ length: 24 }, () => 'on');
 
+  const tooltipText =
+    hoveredHour !== null
+      ? (() => {
+          const nextHour = (hoveredHour + 1) % 24;
+          const range = `${String(hoveredHour).padStart(2, '0')}:00–${String(nextHour).padStart(2, '0')}:00`;
+          const eff: HourSlotStatus = isEmergency ? 'maybe' : safeSlots[hoveredHour];
+          return `${range} · ${STATUS_LABEL[eff]}`;
+        })()
+      : null;
+
   return (
-    <div className="w-full" aria-label="24-годинний графік на сьогодні">
-      <div className="grid grid-cols-24 gap-[2px] items-end h-[18px]">
+    <div className="w-full relative" aria-label="24-годинний графік на сьогодні">
+      {tooltipText && <div className="ds-timeline-tooltip">{tooltipText}</div>}
+
+      <div className="grid grid-cols-24 gap-[2px] items-end h-[22px]">
         {safeSlots.map((slot, hour) => {
           const effectiveSlot: HourSlotStatus = isEmergency ? 'maybe' : slot;
           const isCurrent = hour === currentHour;
-          const nextHour = (hour + 1) % 24;
-          const rangeLabel = `${String(hour).padStart(2, '0')}:00–${String(nextHour).padStart(2, '0')}:00`;
+          const barHeightClass = isCurrent
+            ? 'h-[14px]'
+            : effectiveSlot === 'on'
+              ? 'h-[11px]'
+              : effectiveSlot === 'off'
+                ? 'h-[8px]'
+                : 'h-[9px]';
 
           return (
             <div
               key={hour}
-              title={`${rangeLabel}: ${STATUS_LABEL[effectiveSlot]}`}
-              className="flex flex-col items-center justify-end h-full"
+              onMouseEnter={() => setHoveredHour(hour)}
+              onMouseLeave={() => setHoveredHour(null)}
+              className="flex flex-col items-center justify-end h-full cursor-pointer group"
             >
               {isCurrent && (
                 <span
@@ -51,11 +71,13 @@ export function TimelineBar({
                 />
               )}
               <div
-                className={`w-full rounded-[2px] ${isCurrent ? 'h-[11px]' : 'h-[8px]'}`}
+                className={`w-full rounded-[3px] transition-transform duration-100 group-hover:scale-y-115 ${barHeightClass} ${
+                  effectiveSlot === 'off' ? 'ds-hatch-off' : ''
+                }`}
                 style={{
                   backgroundColor: SLOT_COLOR_VAR[effectiveSlot],
-                  opacity: isOffline ? 0.45 : isCurrent ? 1 : 0.86,
-                  boxShadow: isCurrent ? '0 0 0 1px var(--ds-dawn-gold)' : undefined,
+                  opacity: isOffline ? 0.45 : isCurrent ? 1 : 0.9,
+                  boxShadow: isCurrent ? '0 0 0 1.5px var(--ds-dawn-gold)' : undefined,
                 }}
               />
             </div>

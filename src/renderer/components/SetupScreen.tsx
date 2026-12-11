@@ -15,6 +15,7 @@ interface SetupScreenProps {
   currentQueueName?: string;
   updateState: UpdateState;
   themeMode: ThemeMode;
+  monoMode: boolean;
   snapEnabled: boolean;
   platform: 'mac' | 'win';
   cornerRadius: number;
@@ -24,6 +25,7 @@ interface SetupScreenProps {
   onCancel?: () => void;
   onMinimize: () => void;
   onSetThemeMode: (mode: ThemeMode) => void;
+  onToggleMono: () => void;
   onToggleSnap: () => void;
   onSetUpdateMode: (mode: UpdateMode) => void;
   onCheckForUpdates: () => void;
@@ -41,6 +43,7 @@ export function SetupScreen({
   currentQueueName,
   updateState,
   themeMode,
+  monoMode,
   snapEnabled,
   platform,
   cornerRadius,
@@ -50,6 +53,7 @@ export function SetupScreen({
   onCancel,
   onMinimize,
   onSetThemeMode,
+  onToggleMono,
   onToggleSnap,
   onSetUpdateMode,
   onCheckForUpdates,
@@ -121,7 +125,7 @@ export function SetupScreen({
 
   return (
     <div
-      className="widget-shell"
+      className={`widget-shell ${monoMode ? 'mono-mode' : ''}`}
       data-platform={platform}
       style={{ borderRadius: `${cornerRadius}px` }}
     >
@@ -285,22 +289,41 @@ export function SetupScreen({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSnap}
-            aria-pressed={snapEnabled}
-            title="Примагнічувати віджет до сітки стандартних віджетів і країв екрана"
-            className={`px-1.5 py-[2px] rounded-[5px] text-[9px] font-medium cursor-pointer border ${
-              snapEnabled ? 'ds-btn-primary border-transparent' : ''
-            }`}
-            style={
-              !snapEnabled
-                ? { borderColor: 'var(--border-color)', color: 'var(--text-muted)' }
-                : undefined
-            }
-          >
-            Магніт: {snapEnabled ? 'Увімк' : 'Вимк'}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onToggleMono}
+              aria-pressed={monoMode}
+              title="Монохромний режим (ч/б палітра)"
+              className={`px-1.5 py-[2px] rounded-[5px] text-[9px] font-medium cursor-pointer border ${
+                monoMode ? 'ds-btn-primary border-transparent' : ''
+              }`}
+              style={
+                !monoMode
+                  ? { borderColor: 'var(--border-color)', color: 'var(--text-muted)' }
+                  : undefined
+              }
+            >
+              Ч/Б
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleSnap}
+              aria-pressed={snapEnabled}
+              title="Примагнічувати віджет до сітки стандартних віджетів і країв екрана"
+              className={`px-1.5 py-[2px] rounded-[5px] text-[9px] font-medium cursor-pointer border ${
+                snapEnabled ? 'ds-btn-primary border-transparent' : ''
+              }`}
+              style={
+                !snapEnabled
+                  ? { borderColor: 'var(--border-color)', color: 'var(--text-muted)' }
+                  : undefined
+              }
+            >
+              Магніт: {snapEnabled ? 'Увімк' : 'Вимк'}
+            </button>
+          </div>
         </div>
 
         {/* Row 4: Update controls + Save button */}
