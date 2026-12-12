@@ -841,7 +841,7 @@ function PopupApp() {
                       : 'Діють планові графіки відключень'
               }
             >
-              {isStaleCache ? 'Застаріло' : state.isOffline ? 'Кеш' : isEmergency ? 'Аварійне' : 'Планові'}
+              {isStaleCache ? 'Застаріло' : state.isOffline ? 'Офлайн' : isEmergency ? 'Аварійне' : 'Планові'}
             </span>
           )}
 
@@ -1081,6 +1081,15 @@ function PopupApp() {
                 ? `Орієнтовний час відновлення: ${status.emergency.restoreAt}`
                 : 'Орієнтовний час відновлення уточнюється'}
             </div>
+            <a className="emergency-cta" href={regionMeta.lookupUrl} target="_blank" rel="noreferrer">
+              Перевірити відключення за адресою ↗
+            </a>
+            {state.snapshot && (
+              <div className="emergency-source">
+                За даними {regionMeta.operatorName} · останнє оновлення о{' '}
+                {formatIsoToHHMM(state.snapshot.fetchedAt)}
+              </div>
+            )}
           </div>
         )}
 
@@ -1157,19 +1166,24 @@ function PopupApp() {
       {/* Footer */}
       <footer className="footer">
         <div className="footer-left">
-          <span
-            className="sync-dot"
-            style={{
-              background: state.isOffline ? 'var(--ds-status-emergency-dot)' : 'var(--ds-status-on-dot)',
-            }}
-          />
-          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {state.snapshot
-              ? state.isOffline
-                ? `Кеш · о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
-                : `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
-              : 'Очікування…'}
-          </span>
+          {/* The emergency box already states source and update time */}
+          {status?.state !== 'emergency' && (
+            <>
+              <span
+                className="sync-dot"
+                style={{
+                  background: state.isOffline ? 'var(--ds-status-emergency-dot)' : 'var(--ds-status-on-dot)',
+                }}
+              />
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {state.snapshot
+                  ? state.isOffline
+                    ? `Дані на ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+                    : `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+                  : 'Очікування…'}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="footer-actions">

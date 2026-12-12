@@ -467,6 +467,30 @@ select {
   font-size: 12px;
 }
 
+.emergency-cta {
+  display: block;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-status-emergency-border);
+  background: var(--surface-subtle);
+  color: var(--ds-status-emergency);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.emergency-cta:hover {
+  border-color: var(--ds-status-emergency);
+}
+
+.emergency-source {
+  margin-top: 6px;
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 /* 24-Hour Interactive Timeline */
 .timeline-wrap {
   position: relative;

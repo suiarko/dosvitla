@@ -18,6 +18,8 @@ export interface RegionMeta {
   inputMode: RegionInputMode;
   baseUrl: string;
   lookupUrl: string;
+  /** Who publishes the outage data, as shown after «За даними» */
+  operatorName: string;
 }
 
 export const STANDARD_QUEUES: readonly string[] = [
@@ -45,6 +47,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://www.dtek-kem.com.ua',
     lookupUrl: 'https://www.dtek-kem.com.ua/ua/shutdowns',
+    operatorName: 'ДТЕК',
   },
   {
     id: 'kyiv-region',
@@ -55,6 +58,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://www.dtek-krem.com.ua',
     lookupUrl: 'https://www.dtek-krem.com.ua/ua/shutdowns',
+    operatorName: 'ДТЕК',
   },
   {
     id: 'dnipro-dtek',
@@ -65,6 +69,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://www.dtek-dnem.com.ua',
     lookupUrl: 'https://www.dtek-dnem.com.ua/ua/shutdowns',
+    operatorName: 'ДТЕК',
   },
   {
     id: 'dnipro-cek',
@@ -75,6 +80,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://cek.dp.ua',
     lookupUrl: 'https://static.yasno.ua/dnipro/outages',
+    operatorName: 'ЦЕК',
   },
   {
     id: 'odesa',
@@ -85,6 +91,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://www.dtek-oem.com.ua',
     lookupUrl: 'https://www.dtek-oem.com.ua/ua/shutdowns',
+    operatorName: 'ДТЕК',
   },
   {
     id: 'lviv',
@@ -95,6 +102,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://poweron.loe.lviv.ua',
     lookupUrl: 'https://poweron.loe.lviv.ua/',
+    operatorName: 'Львівобленерго',
   },
   {
     id: 'ivano-frankivsk',
@@ -105,6 +113,7 @@ export const DTEK_REGIONS: ReadonlyArray<RegionMeta> = [
     inputMode: 'address',
     baseUrl: 'https://svitlo.oe.if.ua',
     lookupUrl: 'https://svitlo.oe.if.ua/',
+    operatorName: 'Прикарпаттяобленерго',
   },
 ];
 
@@ -218,6 +227,8 @@ export interface DtekApi {
   saveAddress: (address: AddressConfig) => Promise<AppState>;
   refreshNow: () => Promise<AppState>;
   openDtekQueueLookup: (region?: DtekRegion) => Promise<AppState>;
+  /** Opens the operator's outage page in the default browser */
+  openOutagePage: (region: DtekRegion) => Promise<void>;
   setAlwaysOnTop: (enabled: boolean) => Promise<AppState>;
   setThemeMode: (mode: ThemeMode) => Promise<AppState>;
   setMonoMode: (enabled: boolean) => Promise<AppState>;

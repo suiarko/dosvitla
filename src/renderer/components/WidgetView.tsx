@@ -7,7 +7,12 @@ import {
   formatMinutesAsClock,
   normalizeIntervals,
 } from '../../shared/schedule-logic';
-import { getRegionMeta, type AppState, type OutageInterval } from '../../shared/types';
+import {
+  getRegionMeta,
+  type AppState,
+  type DtekRegion,
+  type OutageInterval,
+} from '../../shared/types';
 import {
   BrandTrayMark,
   MinimizeIcon,
@@ -24,6 +29,7 @@ interface WidgetViewProps {
   onOpenSettings: () => void;
   onRefresh: () => void;
   onOpenQueueLookup: () => void;
+  onOpenOutagePage: (region: DtekRegion) => void;
   onTogglePin: () => void;
   onMinimize: () => void;
   onInstallUpdate: () => void;
@@ -58,6 +64,7 @@ export function WidgetView({
   onOpenSettings,
   onRefresh,
   onOpenQueueLookup,
+  onOpenOutagePage,
   onTogglePin,
   onMinimize,
   onInstallUpdate,
@@ -92,8 +99,10 @@ export function WidgetView({
     ? isStaleCache
       ? `Кеш · ${formatShortDate(state.snapshot.fetchedAt)} о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
       : state.isOffline
-        ? `Кеш · о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
-        : `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+        ? `Дані на ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+        : status?.state === 'emergency' && state.address
+          ? `За даними ${getRegionMeta(state.address.region).operatorName} · о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
+          : `Оновлено о ${formatIsoToHHMM(state.snapshot.fetchedAt)}`
     : 'Очікування даних…';
 
   const hasReadyUpdate =
@@ -190,7 +199,7 @@ export function WidgetView({
                       }
               }
             >
-              {isStaleCache ? 'Застаріло' : state.isOffline ? 'Кеш' : isEmergencyRegime ? 'Аварійне' : 'Планові'}
+              {isStaleCache ? 'Застаріло' : state.isOffline ? 'Офлайн' : isEmergencyRegime ? 'Аварійне' : 'Планові'}
             </span>
           )}
 
@@ -436,7 +445,10 @@ export function WidgetView({
                   Аварійне відключення
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] leading-snug line-clamp-2">
+              <p
+                className="mt-0.5 text-[10px] leading-snug line-clamp-1"
+                title={status.emergency?.reason}
+              >
                 {status.emergency?.reason && /ремонт/i.test(status.emergency.reason)
                   ? status.emergency.reason
                   : `Тривають ремонтні роботи.${status.emergency?.reason ? ` ${status.emergency.reason}` : ''}`}
@@ -449,6 +461,20 @@ export function WidgetView({
                   ? `Орієнтовний час відновлення: ${status.emergency.restoreAt}`
                   : 'Орієнтовний час відновлення уточнюється'}
               </div>
+              {state.address && (
+                <button
+                  type="button"
+                  onClick={() => onOpenOutagePage(state.address!.region)}
+                  className="no-drag mt-1 w-full h-[18px] rounded-[6px] border text-[10px] font-semibold cursor-pointer"
+                  style={{
+                    borderColor: 'var(--ds-status-emergency-border)',
+                    backgroundColor: 'var(--surface-subtle)',
+                    color: 'var(--ds-status-emergency)',
+                  }}
+                >
+                  Перевірити відключення за адресою ↗
+                </button>
+              )}
             </div>
           )}
         </section>

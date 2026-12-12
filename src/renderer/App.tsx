@@ -87,6 +87,10 @@ export function App() {
     void window.dtekApi.openDtekQueueLookup(region);
   };
 
+  const handleOpenOutagePage = (region: DtekRegion) => {
+    void window.dtekApi.openOutagePage(region);
+  };
+
   const handleTogglePin = () => {
     void window.dtekApi.setAlwaysOnTop(!appState.alwaysOnTop);
   };
@@ -154,6 +158,7 @@ export function App() {
       onOpenSettings={() => setEditingAddress(true)}
       onRefresh={handleRefresh}
       onOpenQueueLookup={handleOpenQueueLookup}
+      onOpenOutagePage={handleOpenOutagePage}
       onTogglePin={handleTogglePin}
       onMinimize={handleMinimize}
       onInstallUpdate={handleInstallUpdate}

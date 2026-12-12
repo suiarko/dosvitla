@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, nativeTheme, screen } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, screen, shell } from 'electron';
 import { deriveStatus } from '../shared/schedule-logic';
 import {
   getRegionMeta,
@@ -403,6 +403,11 @@ function registerIpcHandlers(): void {
   ipcMain.handle('dtek:open-queue-lookup', async (_event, region?: DtekRegion) => {
     openOfficialDtekQueueWindow(runtimeState.address, region);
     return { ...runtimeState };
+  });
+
+  ipcMain.handle('dtek:open-outage-page', async (_event, region: DtekRegion) => {
+    // The URL comes from our own region table, never from the renderer
+    await shell.openExternal(getRegionMeta(region).lookupUrl);
   });
 
   ipcMain.handle('dtek:set-always-on-top', (_event, enabled: boolean) =>

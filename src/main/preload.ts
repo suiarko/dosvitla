@@ -15,6 +15,8 @@ const api: DtekApi = {
   refreshNow: () => ipcRenderer.invoke('dtek:refresh-now') as Promise<AppState>,
   openDtekQueueLookup: (region?: DtekRegion) =>
     ipcRenderer.invoke('dtek:open-queue-lookup', region) as Promise<AppState>,
+  openOutagePage: (region: DtekRegion) =>
+    ipcRenderer.invoke('dtek:open-outage-page', region) as Promise<void>,
   setAlwaysOnTop: (enabled: boolean) =>
     ipcRenderer.invoke('dtek:set-always-on-top', enabled) as Promise<AppState>,
   setThemeMode: (mode: ThemeMode) =>
