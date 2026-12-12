@@ -1,6 +1,6 @@
 {
   "name": "dosvitla",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "ДоСвітла (DoSvitla) — lightweight desktop widget for tracking DTEK power outages with native OS notifications",
   "private": true,
   "type": "module",

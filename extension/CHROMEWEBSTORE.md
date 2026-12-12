@@ -1,7 +1,7 @@
 # Chrome Web Store Listing — ДоСвітла
 
 **Last Updated:** 2026-12-10  
-**Version:** 0.3.3  
+**Version:** 0.3.4  
 **Package directory:** `dist-extension/` (zip contents of `dist-extension/` only — excludes `.git/`, `node_modules/`, `CHROMEWEBSTORE.md`)
 
 ---
